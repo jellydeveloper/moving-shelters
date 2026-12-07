@@ -512,8 +512,8 @@ let toastTimer;
 function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500); }
 
 /* --- QR requests: 3 asks for one spot = the spare shelter comes today --- */
-function spotButtons() {
-  $('spotBtns').innerHTML = Object.entries(SPOTS).filter(([k]) => k !== 'green2' && (k !== 'detour' || day === 'repair'))   // the detour only exists on repair day.map(([k, s]) => {
+function spotButtons() {                        // the detour only exists on repair day
+  $('spotBtns').innerHTML = Object.entries(SPOTS).filter(([k]) => k !== 'green2' && (k !== 'detour' || day === 'repair')).map(([k, s]) => {
     const has = at.includes(k), n = reqs[k] || 0;
     return `<button class="r" data-k="${k}">${s.name}<small>${has ? 'already has a shelter today' : k === requested ? 'extra shelter coming today' : n ? `${n} of 3 asked` : 'tap to ask'}</small></button>`;
   }).join('');
