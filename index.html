@@ -725,7 +725,7 @@ for (const sx of [-0.38, 0.38]) box(0.12, 0.06, 0.02, lensMat, sx, 0.22, 0.4, ro
 const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: '#7a5a20' })); beacon.position.set(0, 0.34, -0.1); robot.add(beacon);
 const headlight = new THREE.SpotLight('#fff1cf', 0, 14, 0.55, 0.6, 1.4); headlight.position.set(0, 0.3, 0.42); robot.add(headlight);
 const hlTarget = new THREE.Object3D(); hlTarget.position.set(0, 0, 5); robot.add(hlTarget); headlight.target = hlTarget;
-const PARK = new THREE.Vector3(-4.4, 0, 2.8), SPOT_B = 4.4;
+const PARK = new THREE.Vector3(-1.9, 0, 2.5), SPOT_B = 4.4;
 robot.position.copy(PARK);
 
 /* ---------- people: round-headed students like the Project 2 rest stop, each in different RPI clothes ---------- */
@@ -796,7 +796,7 @@ function makeStudent(pose, o, hipY = 0.42, footY = 0) {
   if (o.scarf) {                                                // RPI scarf: red and white stripes
     const sm = new THREE.MeshStandardMaterial({ roughness: 1, map: canvasTex(256, 32, (s, w, h) => { for (let x = 0; x < w; x += 32) { s.fillStyle = (x / 32) % 2 ? '#ffffff' : '#c8102e'; s.fillRect(x, 0, 32, h); } }) });
     add(new THREE.TorusGeometry(0.17, 0.055, 10, 28), sm, up, 0, 0.56, 0).rotation.x = Math.PI / 2;
-    const tail = add(new THREE.BoxGeometry(0.11, 0.32, 0.035), sm, up, 0.09, 0.4, 0.2); tail.rotation.z = 0.12;
+    const tail = add(new THREE.BoxGeometry(0.1, 0.26, 0.035), sm, up, -0.15, 0.43, 0.16); tail.rotation.set(-0.2, -0.5, -0.08);
   }
   add(new THREE.SphereGeometry(0.27, 32, 24), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8 }), up, 0, 0.8, 0).scale.set(1, 0.95, 0.95);
   if (o.style === 'hoodie') add(new THREE.SphereGeometry(0.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), top, up, 0, 0.52, -0.12).scale.set(1.1, 0.6, 0.9);   // hood
@@ -927,18 +927,18 @@ for (const [x, z] of [[-6.5, -6.5], [7.5, -7]]) {
 {
   const stripe = canvasTex(256, 32, (g, w, h) => { for (let x = -32; x < w + 32; x += 32) { g.fillStyle = (x / 32) % 2 ? '#ffffff' : '#e8651e'; g.beginPath(); g.moveTo(x, h); g.lineTo(x + 32, h); g.lineTo(x + 48, 0); g.lineTo(x + 16, 0); g.fill(); } });
   const bm = new THREE.MeshStandardMaterial({ map: stripe, roughness: 0.8 });
-  for (const x of [4.6, 6.4]) {
-    for (const y of [0.55, 0.95]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.04), bm); b.position.set(x, y, 1.45); env.repair.add(b); }
-    for (const dx of [-0.75, 0.75]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.05, 0.05), mat('#555')); l.position.set(x + dx, 0.52, 1.45); env.repair.add(l); }
+  for (const x of [-4.6, -2.8]) {
+    for (const y of [0.55, 0.95]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.04), bm); b.position.set(x, y, -2.6); env.repair.add(b); }
+    for (const dx of [-0.75, 0.75]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.05, 0.05), mat('#555')); l.position.set(x + dx, 0.52, -2.6); env.repair.add(l); }
   }
   const coneM = mat('#e8651e');
-  for (const x of [3.7, 7.4, 8.2]) {
-    const cn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 16), coneM); cn.position.set(x, 0.25, 2.0); cn.castShadow = true; env.repair.add(cn);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.08, 16), mat('#ffffff')); band.position.set(x, 0.3, 2.0); env.repair.add(band);
+  for (const x of [-5.8, -1.7, -6.5]) {
+    const cn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 16), coneM); cn.position.set(x, 0.25, -2.1); cn.castShadow = true; env.repair.add(cn);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.08, 16), mat('#ffffff')); band.position.set(x, 0.3, -2.1); env.repair.add(band);
   }
   const signTex2 = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#e8651e'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = '700 34px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('PATH CLOSED', w / 2, 74); g.font = '600 28px Inter, sans-serif'; g.fillText('Detour this way', w / 2, 128); g.fillRect(w / 2 - 40, 148, 64, 10); g.beginPath(); g.moveTo(w / 2 + 24, 136); g.lineTo(w / 2 + 52, 153); g.lineTo(w / 2 + 24, 170); g.fill(); });
   const ps = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.68, 0.03), [mat('#333'), mat('#333'), mat('#333'), mat('#333'), new THREE.MeshStandardMaterial({ map: signTex2 }), mat('#333')]);
-  ps.position.set(3.7, 0.8, 1.7); ps.rotation.x = -0.18; ps.castShadow = true; env.repair.add(ps);
+  ps.position.set(-3.7, 0.8, -1.9); ps.rotation.x = -0.18; ps.castShadow = true; env.repair.add(ps);
   const pipe = mat('#8a8f94');
   for (let x = -3; x <= 5.5; x += 1.7) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 11.5, 6), pipe); v.position.set(x, 5.75, -18.3); env.repair.add(v); }
   for (let y = 1.5; y <= 11; y += 1.9) { const hz = new THREE.Mesh(new THREE.BoxGeometry(9, 0.05, 0.05), pipe); hz.position.set(1.25, y, -18.3); env.repair.add(hz); const plank = new THREE.Mesh(new THREE.BoxGeometry(9, 0.04, 0.5), mat('#b48a5a')); plank.position.set(1.25, y - 0.02, -18.55); env.repair.add(plank); }
@@ -966,6 +966,7 @@ function setMood(d) {
   headlight.intensity = m.night ? 28 : 0; lensMat.color.set(m.night ? '#fff8e6' : '#d9d2bf');
   view.classList.toggle('night', m.night);
   document.querySelectorAll('[data-cday]').forEach(b => b.classList.toggle('on', b.dataset.cday === d));
+  if (!m.night) { robot.position.copy(PARK); robot.rotation.y = 0; }
   buildPeople(d);
 }
 
@@ -1127,7 +1128,7 @@ renderer.setAnimationLoop(now => {
     a.needsUpdate = true;
     beacon.material.color.set(Math.sin(now / 180) > 0 ? '#ffb347' : '#5a4320');
     if (!cur && !queue.length) {                  // between moves the robot plows the path, headlights on
-      const tx = PARK.x + 1.2 * Math.sin(now / 3200), dir = Math.cos(now / 3200) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      const tx = PARK.x + 1.0 * Math.sin(now / 3200), dir = Math.cos(now / 3200) >= 0 ? Math.PI / 2 : -Math.PI / 2;
       robot.position.x += (tx - robot.position.x) * 0.08; robot.position.z += (PARK.z - robot.position.z) * 0.08;
       robot.rotation.y += Math.atan2(Math.sin(dir - robot.rotation.y), Math.cos(dir - robot.rotation.y)) * 0.06;
     }
