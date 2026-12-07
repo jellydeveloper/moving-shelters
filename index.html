@@ -21,7 +21,7 @@
   h1 { font-size: 30px; margin: 4px 0 6px; }
   .lead { font-size: 17px; color: var(--muted); margin: 0 0 18px; max-width: 640px; line-height: 1.45; }
   .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-  .how div { border-top: 3px solid var(--orange); padding-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .how div { background: #f6f4f1; border-radius: 4px; padding: 10px 12px; font-size: 14px; color: var(--muted); line-height: 1.4; }
   .how b { display: block; color: var(--ink); font-size: 15px; }
   .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
   .clock { margin-left: auto; font-size: 14px; color: var(--muted); }
@@ -73,9 +73,8 @@
 <body>
 
 <section id="mapView">
-  <div class="tag">PROJECT 4 · RPI IN 2051 · ROUGH PROTOTYPE</div>
   <h1>Moving Shelters</h1>
-  <p class="lead">Small warm shelters that robots move around campus every morning, to wherever people need a place to rest that day.</p>
+  <p class="lead">Studio B Project 4, RPI in 2051. Small warm shelters that robots move around campus every morning, to wherever people need a place to rest that day.</p>
   <div class="how">
     <div><b>1. Robots move them at 6 AM</b>The same robots that plow snow carry each shelter to where it's needed today.</div>
     <div><b>2. Stop and rest</b>A warm seat, a roof, room for a wheelchair, and a sign with today's map.</div>
@@ -100,8 +99,7 @@
 
 <section id="closeView">
   <div class="cIntro">
-    <div class="tag" id="cTag">UP CLOSE</div>
-    <h2>One shelter, up close</h2>
+    <h2 id="cTag">One shelter, up close</h2>
     <div class="hint">Drag to look around. Click the seat, the sign, or the QR code on the sign.</div>
   </div>
   <button class="plain" id="backBtn">← Back to the map</button>
@@ -112,7 +110,6 @@
   </div>
   <div class="toast" id="toast"></div>
   <div class="phone" id="phone"><div class="scr">
-    <div class="tag">MOVING SHELTERS</div>
     <div class="ph">Need a shelter somewhere else?</div>
     <p>Tap a spot. If 3 people ask for the same spot, a robot brings one today. If not, it goes there tomorrow morning.</p>
     <div id="spotBtns"></div>
@@ -539,7 +536,7 @@ $('phone').onclick = e => { if (e.target.id === 'phone') $('phone').classList.re
 /* --- switching views --- */
 function openClose(i) {
   here = i; paintSign();
-  $('cTag').textContent = at[i] === 'garage' ? 'UP CLOSE · IN THE ROBOT GARAGE' : `UP CLOSE · ${SPOTS[at[i]].name.replace(' (2nd)', '').toUpperCase()}`;
+  $('cTag').textContent = at[i] === 'garage' ? 'One shelter, up close: in the robot garage' : `One shelter, up close: ${SPOTS[at[i]].name}`;
   view.classList.add('show'); document.body.style.overflow = 'hidden';
   camera.position.set(3.4, 3.0, 7.8); controls.target.set(0.4, 1.0, 0);
   resize();
