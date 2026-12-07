@@ -239,7 +239,7 @@ for (const pc of C.pitches) {
   const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, ground(p.getX(k), p.getZ(k)) + 0.6);
   const is86 = pc.name === "'86 Field";
-  const pm = new THREE.MeshStandardMaterial({ color: is86 ? '#a9d18e' : '#cfe2c2', roughness: 1 }); pm.userData.base = pm.color.getHex(); pitchMats.push(pm);
+  const pm = new THREE.MeshStandardMaterial({ color: is86 ? '#d4e77f' : '#e1ecbf', roughness: 1 });   // yellow-green, so fields read apart from the green paths pm.userData.base = pm.color.getHex(); pitchMats.push(pm);
   const m = new THREE.Mesh(g, pm); m.receiveShadow = true; cScene.add(m);
   if (is86) field86 = pc;
 }
@@ -413,7 +413,7 @@ function dayLook(d) {
   pitchMats.forEach(m => m.color.set(snow ? '#eef1f4' : m.userData.base));
   cScene.background.set(snow ? '#e9edf1' : '#f4f3f0'); cView.style.background = snow ? '#e9edf1' : '#f4f3f0';
   snowFall.visible = snow; eventGroup.visible = d === 'event';
-  roadMesh.material.color.set(snow ? '#f1f3f6' : '#d3cfc7'); footMesh.material.color.set(snow ? '#eef1f4' : '#c9c3b8');   // paths under snow until plowed
+  roadMesh.material.color.set(snow ? '#f1f3f6' : '#6f8f69'); footMesh.material.color.set(snow ? '#eef1f4' : '#aec7a2');   // green paths make the orange and red pop; snow covers them   // paths under snow until plowed
   clearTrails();
 }
 /* --- garage (imagined), shelters and robots, drawn about 8x life size so you can see them --- */
