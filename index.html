@@ -119,11 +119,9 @@
   <div class="clock" id="clock"><b>5:30 AM</b><span>all the shelters are still in the garage</span></div>
   <div class="key">
     <span><i style="background:var(--orange)"></i>shelter</span>
-    <span><i style="background:var(--blue)"></i>extra shelter (people asked for it)</span>
     <span><i style="background:#2a2a2a"></i>robot (only uses flat paths)</span>
-    <span><i style="background:#bdb6aa"></i>path the robots drove (cleared on snow days)</span>
+    <span><i style="background:#bdb6aa"></i>path the robots drove</span>
     <span><i style="background:#b3261e"></i>stairs</span>
-    <span><i style="background:none;border-top:1px solid #8c857a;height:0;vertical-align:3px"></i>hill lines (every 5 m)</span>
   </div>
   <div class="credit">Buildings, paths and stairs © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Hill from Copernicus DEM via Open-Meteo. The garage, the shelters and the repair are made up for this project.</div>
 </section>
@@ -549,7 +547,6 @@ function stepCampus(now) {
   $('clock').innerHTML = `<b>${min >= 60 ? 6 : 5}:${String(min % 60).padStart(2, '0')} AM</b><span>robots are moving the shelters</span>`;
   if (ms >= total) {
     jobs = null; lift.fill(0);
-    if (day !== 'snow') { clearTrails(); drawRoutes(at.filter(s => s !== 'garage')); }   // leave just today's routes on the map
     $('clock').innerHTML = `<b>6:30 AM</b><span>${day === 'snow' ? 'shelters are ready, robots went back to plowing' : 'shelters are ready'}</span>`; cSun.intensity = 1.1;
     document.querySelectorAll('[data-day]').forEach(b => b.disabled = false);
   }
