@@ -603,15 +603,32 @@ tag(box(BW, 0.06, BD, orange, BX, BH + 0.03, BZ, shelter), 'seat');
 for (const y of [0.2, 0.32, 0.44]) tag(box(BW, 0.07, 0.04, orange, BX, BH + y, BZ - BD / 2 + 0.02, shelter), 'seat');
 for (const s of [-1, 0, 1]) tag(box(0.07, 0.24, BD, orange, BX + s * (BW / 2 - 0.035), BH + 0.18, BZ, shelter), 'seat');
 const heat = box(BW - 0.2, 0.01, BD - 0.1, new THREE.MeshBasicMaterial({ color: '#ffb27a' }), BX, BH + 0.065, BZ, shelter); noEdges.add(heat);
-// glass back wall + wind wall in a frame; roof slopes to the back so snow slides off behind, not on people
-const GAP = 0.05, RH = 2.4, RB = 2.2;
-const tele = [];                                  // walls and posts telescope down when the shelter folds for travel
-tele.push(box(W, RB - GAP, 0.06, glass, 0, GAP + (RB - GAP) / 2, -D / 2 + 0.03, shelter));
-tele.push(box(0.06, RB - GAP, D, glass, -W / 2 + 0.03, GAP + (RB - GAP) / 2, 0, shelter));
-for (const [x, z] of [[-W / 2 + 0.04, -D / 2 + 0.04], [W / 2 - 0.04, -D / 2 + 0.04], [-W / 2 + 0.04, D / 2 - 0.04]])
-  tele.push(box(0.08, RB - GAP, 0.08, orange, x, GAP + (RB - GAP) / 2, z, shelter));
+// Frame: glass back wall + wind wall and three posts hold up the roof.
+// The roof is 2.4 m high at the front and 2.2 m at the back, so snow slides off behind the shelter, not onto people.
+const GAP = 0.05, RH = 2.4, RB = 2.2, SLOPE = (RH - RB) / D;
+const roofUnder = z => RB + (z + D / 2) * SLOPE;           // height of the roof's underside above depth z
+// For travel the frame telescopes: each wall and post is a fixed lower part plus an upper part
+// that slides down over it (glass in front of glass, post inside post). Motors in the posts run off the seat battery.
+const SPLIT = 1.3, OVER = 0.06;                            // lower parts stop at 1.3 m; upper parts overlap them by 6 cm
+const upper = new THREE.Group(); shelter.add(upper);        // everything that slides down when it folds
+box(W, SPLIT - GAP, 0.05, glass, 0, (GAP + SPLIT) / 2, -D / 2 + 0.03, shelter);                       // back wall, lower
+box(W - 0.12, RB - SPLIT + OVER, 0.03, glass, 0, (SPLIT - OVER + RB) / 2, -D / 2 + 0.075, upper);     // back wall, upper
+box(0.05, SPLIT - GAP, D, glass, -W / 2 + 0.03, (GAP + SPLIT) / 2, 0, shelter);                       // wind wall, lower
+{                                                                                                    // wind wall, upper: top follows the roof
+  const z0 = -D / 2 + 0.1, z1 = D / 2 - 0.1, y0 = SPLIT - OVER;
+  const sh = new THREE.Shape([new THREE.Vector2(z0, y0), new THREE.Vector2(z1, y0), new THREE.Vector2(z1, roofUnder(z1)), new THREE.Vector2(z0, roofUnder(z0))]);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }); g.rotateY(-Math.PI / 2);
+  const m = new THREE.Mesh(g, glass); m.position.x = -W / 2 + 0.1; upper.add(m);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: '#222222' })));
+}
+for (const [x, z] of [[-W / 2 + 0.04, -D / 2 + 0.04], [W / 2 - 0.04, -D / 2 + 0.04], [-W / 2 + 0.04, D / 2 - 0.04]]) {
+  box(0.08, SPLIT - GAP, 0.08, orange, x, (GAP + SPLIT) / 2, z, shelter);                            // post, lower
+  const topY = roofUnder(z);
+  box(0.06, topY - SPLIT + OVER, 0.06, orange, x, (SPLIT - OVER + topY) / 2, z, upper);              // post, upper (slides inside)
+}
 box(0.3, 0.05, 0.3, dark, W / 2 - 0.12, 0.025, -D / 2 + 0.12, shelter);   // foot under the back-right corner
-const roof = new THREE.Group(); roof.position.set(0, (RH + RB) / 2 + 0.05, 0); roof.rotation.x = Math.atan2(RH - RB, D); shelter.add(roof);
+const roof = new THREE.Group(); roof.rotation.x = -Math.atan(SLOPE);     // front edge up, back edge down
+roof.position.set(0, roofUnder(0) + 0.05 / Math.cos(Math.atan(SLOPE)), 0); upper.add(roof);
 box(W + 0.3, 0.1, D + 0.35, orange, 0, 0, 0, roof);
 for (let k = 0; k < 4; k++) box(0.6, 0.03, D + 0.1, solar, -0.93 + k * 0.62, 0.065, 0, roof);
 // wheelchair / stroller space, right on the ground
@@ -632,7 +649,7 @@ const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.
 const SGX = 0.62, SGY = 1.55, SGW = 0.8, SGH = 1.0;
 const signFrame = box(SGW + 0.06, SGH + 0.06, 0.04, orange, SGX, SGY, -D / 2 + 0.08, shelter);
 const signFace = tag(new THREE.Mesh(new THREE.PlaneGeometry(SGW, SGH), new THREE.MeshBasicMaterial({ map: signTex })), 'sign');
-signFace.position.set(SGX, SGY, -D / 2 + 0.105); shelter.add(signFace); noEdges.add(signFace);
+signFace.position.set(SGX, SGY, -D / 2 + 0.131); upper.add(signFace); upper.attach(signFrame); signFrame.position.z = -D / 2 + 0.105;   // hangs on the upper back pane noEdges.add(signFace);
 let here = null;                                  // which shelter we're looking at
 function paintSign() {
   const g = signCanvas.getContext('2d'), w = 600, h = 760;
@@ -797,11 +814,9 @@ $('labelsBtn').onclick = () => { const off = labelRenderer.domElement.classList.
 
 /* --- the move: check it's empty, drive up, forks in, lift, carry, set down, back to plowing --- */
 // Folding for travel: the roof and sign slide down, glass walls and posts telescope, so the wind cannot catch a 2.4 m box.
-const FOLD = 0.65, ROOF_Y = roof.position.y;
+const FOLD = 0.65;
 function setFold(k) {
-  const drop = FOLD * k, h = RB - GAP, s = (h - drop) / h;
-  for (const m of tele) { m.scale.y = s; m.position.y = GAP + h * s / 2; }
-  roof.position.y = ROOF_Y - drop; signFrame.position.y = SGY - drop; signFace.position.y = SGY - drop;
+  upper.position.y = -FOLD * k;                     // roof, upper glass, upper posts and the sign slide down together
   labelRenderer.domElement.classList.toggle('moving', k > 0);
 }
 const LIFT = 0.15;                                 // high enough that the far corners clear slopes and dips; the heavy base keeps it low and steady
