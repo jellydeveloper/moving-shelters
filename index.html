@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving Shelters · RPI 2051</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --orange: #e86b1f; --orange-text: #b84a0c; --ink: #222; --muted: #555; --rule: #dcdad6; --blue: #2f6fd6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: Inter, sans-serif; color: var(--ink); background: #fff; }
+  .app { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+  .stage { position: relative; min-height: 0; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .intro { position: absolute; top: 20px; left: 20px; right: 20px; pointer-events: none; z-index: 2; }
+  .tag { color: var(--orange-text); font-weight: 700; font-size: 12px; letter-spacing: .06em; }
+  h1 { font-size: 26px; margin: 4px 0 6px; }
+  .hint { font-size: 14px; color: var(--muted); max-width: 460px; line-height: 1.4; }
+  button { font: 600 13px Inter, sans-serif; cursor: pointer; }
+  .plain { background: #fff; color: var(--ink); border: 1px solid var(--ink); border-radius: 3px; padding: 7px 12px; }
+  .plain:active, .plain.on { background: var(--ink); color: #fff; }
+  .go { background: var(--orange); color: #fff; border: 1px solid var(--orange-text); border-radius: 3px; padding: 9px 14px; }
+  .go:disabled { opacity: .5; cursor: default; }
+  .bar { position: absolute; left: 20px; bottom: 18px; display: flex; gap: 10px; align-items: center; z-index: 2; flex-wrap: wrap; }
+  .step { font-size: 13px; color: var(--muted); }
+
+  .labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .labels.off { display: none; }
+  .lbl .in { display: flex; flex-direction: column; align-items: center; transform: translateY(-50%); }
+  .lbl.down .in { flex-direction: column-reverse; transform: translateY(50%); }
+  .lbl .txt { font-size: 12px; line-height: 1.3; color: var(--muted); text-align: center; white-space: nowrap;
+              background: rgba(255,255,255,.88); padding: 1px 5px; border-radius: 2px; }
+  .lbl .txt b { display: block; color: var(--ink); font-weight: 600; }
+  .lbl .ln { width: 1px; background: var(--ink); }
+  .lbl .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+
+  .toast { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); background: #fff; border: 1px solid var(--ink);
+           border-radius: 3px; padding: 9px 14px; font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 90%; text-align: center; z-index: 3; }
+  .toast.show { opacity: 1; }
+  .toast b { color: var(--orange-text); }
+
+  .side { background: #fff; border-left: 1px solid var(--rule); padding: 22px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .side h2 { margin: 4px 0 4px; font-size: 20px; }
+  .sub { color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .days { display: flex; gap: 6px; }
+  .days button { flex: 1; }
+  svg.map { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 3px; background: #fbfaf8; }
+  svg.map text { font: 600 11px Inter, sans-serif; fill: #555; }
+  svg.map .sh circle { fill: var(--orange); stroke: #fff; stroke-width: 2; transition: transform .6s; }
+  svg.map .sh.new circle { fill: var(--blue); }
+  .reqs { font-size: 13px; }
+  .req { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+  .req:last-child { border-bottom: 0; }
+  .req .n { font-weight: 700; color: var(--orange-text); }
+  .note { font-size: 12px; color: var(--muted); }
+
+  .phone { position: absolute; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+  .phone.show { display: flex; }
+  .scr { width: 260px; background: #fff; border: 8px solid #222; border-radius: 28px; padding: 22px 16px 16px; }
+  .scr .ph { margin: 4px 0 2px; font-size: 19px; font-weight: 700; }
+  .scr p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .scr .r { display: block; width: 100%; margin-bottom: 8px; padding: 11px; font-size: 15px; font-weight: 700; color: var(--orange-text); background: #fff; border: 3px solid var(--orange); border-radius: 12px; text-align: left; }
+  .scr .r:active { background: var(--orange); color: #fff; }
+  .scr .plain { width: 100%; }
+  @media (min-width: 801px) { body { overflow: hidden; } }
+  @media (max-width: 800px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 60vh auto; height: auto; }
+    .stage { height: 60vh; }
+    .side { border-left: 0; border-top: 1px solid var(--rule); }
+    h1 { font-size: 21px; } .hint { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="intro">
+      <div class="tag">PROJECT 4 · RPI 2051 · ROUGH PROTOTYPE</div>
+      <h1>Moving Shelters</h1>
+      <div class="hint">Drag to look around. Press "Move the shelter" to watch the robot lift it. Click the seat, the sign, or the QR code.</div>
+    </div>
+    <div class="bar">
+      <button class="go" id="moveBtn">Move the shelter</button>
+      <button class="plain" id="labelsBtn">Hide labels</button>
+      <span class="step" id="step"></span>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="phone" id="phone"><div class="scr">
+      <div class="tag">MOVING SHELTERS</div>
+      <div class="ph">Need a shelter somewhere else?</div>
+      <p>Pick a spot. No app, no login.</p>
+      <div id="spotBtns"></div>
+      <button class="plain" id="phoneClose">Close</button>
+    </div></div>
+  </div>
+
+  <aside class="side">
+    <div>
+      <div class="tag">THE SIGN · TODAY'S SHELTERS</div>
+      <h2 id="dayTitle">Snow day</h2>
+      <div class="sub" id="daySub"></div>
+    </div>
+    <div class="days">
+      <button class="plain on" data-day="snow">Snow day</button>
+      <button class="plain" data-day="build">Repair day</button>
+      <button class="plain" data-day="event">Event day</button>
+    </div>
+    <svg class="map" id="map" viewBox="0 0 340 260" role="img" aria-label="Simple campus map showing where today's shelters are"></svg>
+    <div class="note">Simple diagram, not to scale. Orange = today's shelters. Blue = brought because people asked.</div>
+    <div>
+      <div class="sub" style="margin-bottom:6px"><b style="color:var(--ink)">Requests from the QR code</b> (3 or more for one spot = a robot brings one today, otherwise tomorrow morning)</div>
+      <div class="reqs" id="reqs"></div>
+    </div>
+    <button class="plain" id="reset">Reset</button>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 40px Inter`))).catch(() => {});
+const $ = id => document.getElementById(id);
+
+/* ---------- campus map (schematic only, no real routes) ---------- */
+// Spots are made-up diagram positions, not surveyed places.
+const SPOTS = {
+  approach: { x: 120, y: 160, name: 'The Approach (steep stairs)' },
+  shuttle:  { x: 250, y: 70,  name: 'Shuttle stop' },
+  hilltop:  { x: 175, y: 55,  name: 'Top of the hill' },
+  green:    { x: 70,  y: 70,  name: 'Green space' },
+  detour:   { x: 250, y: 165, name: 'Detour path' },
+  bottom:   { x: 90,  y: 230, name: 'Bottom of the hill' },
+};
+const DAYS = {
+  snow:  { title: 'Snow day', sub: 'Shelters go to the steep paths and the shuttle stop, where people wait in the cold.', spots: ['approach', 'bottom', 'shuttle', 'hilltop'] },
+  build: { title: 'Building repair day', sub: 'The walkways are done by 2051, but a building is being fixed and a path next to it is closed. Shelters follow the detour, which is longer.', spots: ['detour', 'approach', 'shuttle'] },
+  event: { title: 'Event day', sub: 'Shelters go out to the green space so people can sit and stay.', spots: ['green', 'hilltop', 'approach'] },
+};
+let day = 'snow';
+let reqs = {};                 // spot -> count
+let brought = new Set();       // spots that got an extra shelter today because of requests
+
+function drawMap() {
+  const d = DAYS[day];
+  $('dayTitle').textContent = d.title; $('daySub').textContent = d.sub;
+  const on = new Set([...d.spots, ...brought]);
+  const closed = day === 'build'
+    ? `<line x1="200" y1="110" x2="200" y2="210" stroke="#d8342b" stroke-width="4" stroke-dasharray="6 5"/><text x="206" y="205" fill="#d8342b">closed</text>
+       <path d="M200 110 Q250 120 250 165 Q250 205 200 210" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="2 5"/>` : '';
+  $('map').innerHTML = `
+    <rect x="20" y="20" width="300" height="80" rx="6" fill="#eeece8"/><text x="30" y="38">Campus (top of the hill)</text>
+    <rect x="20" y="205" width="300" height="45" rx="6" fill="#eeece8"/><text x="130" y="243">Downtown Troy</text>
+    <path d="M90 230 L120 160 L150 100" fill="none" stroke="#bbb" stroke-width="6"/>
+    <path d="M200 100 L200 210" fill="none" stroke="#bbb" stroke-width="6"/>
+    <text x="130" y="135" transform="rotate(-65 130 135)">steep</text>
+    ${closed}
+    ${Object.entries(SPOTS).map(([k, s]) => on.has(k)
+      ? `<g class="sh ${brought.has(k) && !d.spots.includes(k) ? 'new' : ''}"><circle cx="${s.x}" cy="${s.y}" r="9"/></g>`
+      : `<circle cx="${s.x}" cy="${s.y}" r="4" fill="#ccc"/>`).join('')}
+    <g transform="translate(240 225)"><circle r="6" fill="#222"/><text x="10" y="4">you are here</text></g>`;
+  drawReqs();
+  if (window.paintSign) window.paintSign();
+}
+function drawReqs() {
+  const keys = Object.keys(reqs);
+  $('reqs').innerHTML = keys.length ? keys.map(k => `<div class="req"><span>${SPOTS[k].name}</span>
+    <span><span class="n">${reqs[k]}</span> ${brought.has(k) ? '· coming today' : '· tomorrow morning'}</span></div>`).join('')
+    : '<div class="note">No requests yet. Click the QR code on the sign.</div>';
+}
+function request(k) {
+  reqs[k] = (reqs[k] || 0) + 1;
+  const today = DAYS[day].spots.includes(k);
+  if (today) toast(`There's already a shelter at <b>${SPOTS[k].name}</b> today.`);
+  else if (reqs[k] >= 3 && !brought.has(k)) { brought.add(k); toast(`<b>${reqs[k]} people</b> asked. A robot is bringing a shelter to ${SPOTS[k].name} today.`); }
+  else toast(`Request sent. ${reqs[k]} ${reqs[k] > 1 ? 'people have' : 'person has'} asked for ${SPOTS[k].name}.`);
+  drawMap();
+}
+document.querySelectorAll('.days button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.days button').forEach(x => x.classList.toggle('on', x === b));
+  day = b.dataset.day; brought = new Set(); reqs = {}; drawMap();
+});
+$('spotBtns').innerHTML = Object.entries(SPOTS).map(([k, s]) => `<button class="r" data-k="${k}">${s.name}</button>`).join('');
+$('spotBtns').onclick = e => { const k = e.target.dataset.k; if (k) { $('phone').classList.remove('show'); request(k); } };
+$('phoneClose').onclick = () => $('phone').classList.remove('show');
+$('reset').onclick = () => { reqs = {}; brought = new Set(); drawMap(); };
+
+let toastTimer;
+function toast(html) {
+  const t = $('toast'); t.innerHTML = html; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+}
+
+/* ---------- 3D scene (1 unit = 1 meter) ---------- */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#ffffff');
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+camera.position.set(0, 7, 19);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-2, 0.9, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 3; controls.maxDistance = 20;
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#d6d3ce', 2.4));
+const sun = new THREE.DirectionalLight('#ffffff', 0.8);
+sun.position.set(5, 9, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
+scene.add(sun);
+
+const ORANGE = '#e86b1f';
+const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
+const snow = mat('#f4f6f8'), path = mat('#dcdad6'), metal = mat('#a9a5a0'), orange = mat(ORANGE), white = mat('#ffffff'), dark = mat('#2a2a2a');
+const glass = new THREE.MeshStandardMaterial({ color: '#cfe3ee', transparent: true, opacity: 0.35, roughness: 0.2 });
+
+function box(w, h, d, m, x, y, z, parent = scene) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; parent.add(b); return b;
+}
+function canvasTex(w, h, paint) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  paint(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+// Ground: snowy lawn + a cleared path
+box(24, 0.1, 10, snow, 2, -0.05, 0);
+box(24, 0.02, 2.2, path, 2, 0.01, 2.6);
+// a few snow lumps so it reads as winter
+for (const [x, z, s] of [[-6, -3, 0.5], [7, -3.5, 0.7], [10, 3.8, 0.4], [-7, 3.9, 0.6]]) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 10), snow); m.scale.y = 0.35; m.position.set(x, 0, z); scene.add(m);
+}
+
+/* ---------- the shelter: 2.5m x 1.5m, 2.4m tall, on 4 short legs ---------- */
+const LEG = 0.45;                         // gap under the floor; the robot (0.35 tall) drives in here
+const shelter = new THREE.Group(); scene.add(shelter);
+const clickable = [];
+const tag = (m, what) => { m.userData.what = what; clickable.push(m); return m; };
+const W = 2.5, D = 1.5, H = 2.4;
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+  box(0.12, LEG, 0.12, metal, sx * (W / 2 - 0.1), LEG / 2, sz * (D / 2 - 0.1), shelter);
+  box(0.3, 0.06, 0.3, dark, sx * (W / 2 - 0.1), 0.03, sz * (D / 2 - 0.1), shelter);       // heavy feet (wind)
+}
+box(W, 0.08, D, mat('#e3e0db'), 0, LEG + 0.04, 0, shelter);                              // floor
+const top = LEG + 0.08;
+box(W, H - top, 0.06, glass, 0, top + (H - top) / 2, -D / 2 + 0.03, shelter);            // back wall (glass)
+box(0.06, H - top, D, glass, -W / 2 + 0.03, top + (H - top) / 2, 0, shelter);            // wind side (glass)
+for (const sx of [-1, 1]) box(0.08, H - top, 0.08, orange, sx * (W / 2 - 0.04), top + (H - top) / 2, -D / 2 + 0.04, shelter);
+box(0.08, H - top, 0.08, orange, -W / 2 + 0.04, top + (H - top) / 2, D / 2 - 0.04, shelter);
+box(W + 0.3, 0.1, D + 0.3, orange, 0, H, 0, shelter);                                   // roof
+
+// Heated bench for 2 with armrests (left), open space for a wheelchair/stroller (right)
+const BX = -0.55, BZ = -0.42, SEAT = top + 0.46;
+tag(box(1.2, 0.06, 0.46, orange, BX, SEAT, BZ, shelter), 'seat');
+for (const y of [0.18, 0.3, 0.42]) tag(box(1.2, 0.07, 0.04, orange, BX, SEAT + y, BZ - 0.21, shelter), 'seat');
+for (const s of [-1, 0, 1]) tag(box(0.07, 0.26, 0.46, orange, BX + s * 0.6, SEAT + 0.16, BZ, shelter), 'seat');
+for (const s of [-1, 1]) box(0.06, 0.46, 0.4, orange, BX + s * 0.5, top + 0.23, BZ, shelter);
+const heat = box(1.1, 0.01, 0.4, new THREE.MeshBasicMaterial({ color: '#ffb27a' }), BX, SEAT + 0.035, BZ, shelter);
+const wc = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshBasicMaterial({ transparent: true,
+  map: canvasTex(256, 312, (g, w, h) => {
+    g.strokeStyle = '#2f6fd6'; g.lineWidth = 8; g.setLineDash([18, 12]); g.strokeRect(6, 6, w - 12, h - 12);
+    g.setLineDash([]); g.fillStyle = '#2f6fd6'; g.font = '700 30px Inter, sans-serif'; g.textAlign = 'center';
+    g.fillText('wheelchair /', w / 2, h / 2 - 8); g.fillText('stroller space', w / 2, h / 2 + 28);
+  }) }));
+wc.rotation.x = -Math.PI / 2; wc.position.set(0.72, top + 0.005, -0.05); shelter.add(wc);
+
+// Sign on the open end: today's map + QR to ask for a shelter
+const signCanvas = document.createElement('canvas'); signCanvas.width = 560; signCanvas.height = 720;
+const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 8;
+const SX = W / 2 - 0.05;
+box(0.08, H - top, 0.08, orange, SX, top + (H - top) / 2, D / 2 - 0.04, shelter);
+const signBoard = tag(box(0.04, 0.9, 0.7, white, SX, top + 1.25, D / 2 - 0.45, shelter), 'sign');
+const signFace = tag(new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), new THREE.MeshBasicMaterial({ map: signTex })), 'sign');
+signFace.rotation.y = Math.PI / 2; signFace.position.set(SX + 0.025, top + 1.25, D / 2 - 0.45); shelter.add(signFace);
+window.paintSign = () => {
+  const g = signCanvas.getContext('2d'), w = 560, h = 720, d = DAYS[day];
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = ORANGE; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16);
+  g.fillStyle = '#b84a0c'; g.font = '700 34px Inter, sans-serif'; g.fillText('TODAY\'S SHELTERS', 34, 64);
+  g.fillStyle = '#222'; g.font = '700 42px Inter, sans-serif'; g.fillText(d.title, 34, 116);
+  // tiny map: same dots as the side panel
+  g.fillStyle = '#f1efeb'; g.fillRect(34, 140, w - 68, 300);
+  const on = new Set([...d.spots, ...brought]);
+  for (const [k, s] of Object.entries(SPOTS)) {
+    g.beginPath(); g.arc(34 + s.x * 1.44, 140 + s.y * 1.12, on.has(k) ? 14 : 6, 0, Math.PI * 2);
+    g.fillStyle = on.has(k) ? (brought.has(k) && !d.spots.includes(k) ? '#2f6fd6' : ORANGE) : '#c8c5c0'; g.fill();
+  }
+  g.fillStyle = '#222'; g.font = '600 26px Inter, sans-serif';
+  g.fillText('Events today · Student groups', 34, 490); g.fillText('Troy news', 34, 528);
+  // QR (bottom left)
+  g.fillStyle = '#222'; g.fillRect(34, 560, 130, 130); g.fillStyle = '#fff'; g.fillRect(46, 572, 106, 106);
+  g.fillStyle = '#222'; [[52, 578], [116, 578], [52, 642], [84, 610], [116, 642]].forEach(([x, y]) => g.fillRect(x, y, 30, 30));
+  g.font = '600 26px Inter, sans-serif'; g.fillText('Need one somewhere', 186, 610); g.fillText('else? Scan.', 186, 646);
+  g.fillStyle = '#555'; g.font = '400 22px Inter, sans-serif'; g.fillText('no app, no login', 186, 680);
+  signTex.needsUpdate = true;
+};
+
+/* ---------- the robot: low flat carrier, ~1.5m x 1m, 0.35m tall, snow tracks ---------- */
+const robot = new THREE.Group(); scene.add(robot);
+box(1.5, 0.22, 0.9, dark, 0, 0.17, 0, robot);
+for (const sz of [-1, 1]) box(1.55, 0.14, 0.14, mat('#111'), 0, 0.07, sz * 0.5, robot);   // tracks
+const plate = box(1.3, 0.05, 0.8, orange, 0, 0.305, 0, robot);                         // lift plate
+const eye = box(0.04, 0.06, 0.5, new THREE.MeshBasicMaterial({ color: '#7bd88f' }), 0.76, 0.18, 0, robot);
+tag(robot.children[0], 'robot');
+
+const HOME_A = new THREE.Vector3(-2.2, 0, 0), HOME_B = new THREE.Vector3(2.4, 0, 0), PARK = new THREE.Vector3(-6.5, 0, 0);
+shelter.position.copy(HOME_A);
+robot.position.copy(PARK);
+
+/* ---------- labels ---------- */
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+function label(parent, x, y, z, title, text, { len = 36, down = false } = {}) {
+  const d = document.createElement('div');
+  d.className = `lbl ${down ? 'down' : ''}`;
+  d.innerHTML = `<div class="in"><div class="txt"><b>${title}</b>${text}</div><div class="ln" style="height:${len}px"></div><div class="dot"></div></div>`;
+  const o = new CSS2DObject(d); o.position.set(x, y, z); parent.add(o);
+}
+label(shelter, 0, H + 0.08, 0, 'Roof', 'keeps snow and rain off', { len: 26 });
+label(shelter, BX, SEAT + 0.05, BZ + 0.2, 'Warm seat for 2', 'armrests to push yourself up', { len: 110, down: true });
+label(shelter, SX + 0.05, top + 1.72, D / 2 - 0.45, 'Sign', 'today\'s map, events, Troy news, QR', { len: 30 });
+label(shelter, 0.72, top, 0.3, 'Open space', 'wheelchair or stroller', { len: 60, down: true });
+label(shelter, W / 2 - 0.1, 0.06, D / 2 - 0.1, 'Short legs + heavy feet', 'robot fits under, wind can\'t tip it', { len: 70, down: true });
+label(robot, 0, 0.35, 0, 'Maintenance robot', 'plows by day, moves shelters early morning', { len: 40 });
+
+const edgeMat = new THREE.LineBasicMaterial({ color: '#222222' });
+scene.traverse(o => {
+  if (!o.isMesh || o.geometry.type !== 'BoxGeometry' || o.geometry.parameters.width > 20 || o === heat) return;
+  o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), edgeMat));
+});
+
+$('labelsBtn').onclick = () => {
+  const off = labelRenderer.domElement.classList.toggle('off');
+  $('labelsBtn').textContent = off ? 'Show labels' : 'Hide labels';
+};
+
+/* ---------- moving it: drive under, lift, carry, set down, drive away ---------- */
+// Plate top starts at 0.33m, the floor's underside is at LEG (0.45m). Raising the plate 0.17m
+// touches the floor, then lifts the legs ~5cm off the ground.
+const LIFT = 0.17, PLATE_Y = 0.305;
+const ease = k => k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+const glide = (obj, to) => { const from = obj.position.clone(); return k => obj.position.lerpVectors(from, to, ease(k)); };
+const setPlate = k => { plate.position.y = PLATE_Y + LIFT * k; shelter.position.y = Math.max(0, plate.position.y + 0.025 - LEG); };
+let queue = [], cur = null;
+// start() runs when the step begins, so positions are read live; it returns the k -> frame function.
+const step = (txt, ms, start) => queue.push({ txt, ms, start });
+
+$('moveBtn').onclick = () => {
+  if (cur || queue.length) return;
+  const to = shelter.position.x < 0 ? HOME_B : HOME_A, x0 = shelter.position.x;
+  $('moveBtn').disabled = true;
+  step('1. The robot drives over (it was plowing)', 2000, () => glide(robot, new THREE.Vector3(x0 - 3, 0, 0)));
+  step('2. It slides into the gap under the floor', 1400, () => glide(robot, new THREE.Vector3(x0, 0, 0)));
+  step('3. It raises its plate, the legs lift off', 1000, () => setPlate);
+  step('4. It carries the shelter to where it\'s needed', 2800, () => {
+    const r = glide(robot, new THREE.Vector3(to.x, 0, 0)), s = glide(shelter, new THREE.Vector3(to.x, shelter.position.y, 0));
+    return k => { r(k); s(k); };
+  });
+  step('5. It sets it down on its heavy feet', 1000, () => k => setPlate(1 - k));
+  step('6. It drives out and goes back to plowing', 2400, () => glide(robot, PARK));
+};
+function tick(now) {
+  if (!cur && queue.length) {
+    cur = queue.shift(); cur.t0 = now; cur.fn = cur.start();
+    $('step').textContent = cur.txt;
+  }
+  if (cur) {
+    const k = Math.min((now - cur.t0) / cur.ms, 1);
+    cur.fn(k);
+    if (k === 1) {
+      cur = null;
+      if (!queue.length) { $('moveBtn').disabled = false; $('step').textContent = 'Done. Press again to move it back.'; shelter.position.y = 0; }
+    }
+  }
+}
+
+/* ---------- clicking things ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let downAt = null;
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(clickable, false)[0];
+  if (!hit) return null;
+  if (hit.object === signFace && hit.uv.x < 0.33 && hit.uv.y < 0.24) return 'qr';
+  return hit.object.userData.what;
+}
+const SAY = {
+  seat: '<b>Warm seat for 2.</b> Heated in winter, armrests so you can push yourself up. Open space next to it for a wheelchair or stroller.',
+  sign: '<b>The sign</b> shows where all of today\'s shelters are (find the closest one now), plus events, student groups, and Troy news. Map is on the right.',
+  robot: '<b>Maintenance robot.</b> The same robots RPI uses to plow. Early in the morning they move shelters, like warehouse robots move shelves.',
+};
+renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  const w = pick(e);
+  if (w === 'qr') $('phone').classList.add('show');
+  else if (SAY[w]) toast(SAY[w]);
+});
+renderer.domElement.addEventListener('pointermove', e => { renderer.domElement.style.cursor = pick(e) ? 'pointer' : 'grab'; });
+
+/* ---------- loop ---------- */
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); labelRenderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+drawMap();
+renderer.setAnimationLoop(now => {
+  tick(now);
+  heat.material.color.setHSL(0.07, 1, 0.72 + 0.04 * Math.sin(now / 600));   // seat glows a little = heated
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
