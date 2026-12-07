@@ -377,7 +377,7 @@ sensor.position.set(BX + 0.45, 1.25, -D / 2 + 0.08); shelter.add(sensor);
 // sign on the back wall, right half: faces the path, readable sitting or standing
 const signCanvas = document.createElement('canvas'); signCanvas.width = 600; signCanvas.height = 760;
 const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 8;
-const SGX = 0.62, SGY = 1.35, SGW = 0.8, SGH = 1.0;
+const SGX = 0.62, SGY = 1.55, SGW = 0.8, SGH = 1.0;
 box(SGW + 0.06, SGH + 0.06, 0.04, orange, SGX, SGY, -D / 2 + 0.08, shelter);
 const signFace = tag(new THREE.Mesh(new THREE.PlaneGeometry(SGW, SGH), new THREE.MeshBasicMaterial({ map: signTex })), 'sign');
 signFace.position.set(SGX, SGY, -D / 2 + 0.105); shelter.add(signFace); noEdges.add(signFace);
@@ -421,6 +421,82 @@ box(1.1, 0.3, 0.06, orange, 0, 0.27, 0.36, robot);                              
 const PARK = new THREE.Vector3(-7, 0, 2.8), SPOT_B = 4.4;
 robot.position.copy(PARK);
 
+/* ---------- people: the same round-headed students as the Project 2 rest stop ---------- */
+const ROBE = '#cfdfe6', SKIN = '#eab58c';
+const soft = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+const robeTex = canvasTex(512, 256, (g, w, h) => {
+  g.fillStyle = ROBE; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f3e19a'; g.beginPath(); g.moveTo(290, 0); g.lineTo(350, 0); g.lineTo(350, h); g.lineTo(190, h); g.closePath(); g.fill();
+});
+const faceTex = canvasTex(512, 256, g => {
+  g.fillStyle = SKIN; g.fillRect(0, 0, 512, 256);
+  const cx = 128;                                            // +z (front) of the sphere
+  g.fillStyle = 'rgba(235,120,120,.45)';
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 50, 150, 14, 8, 0, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = '#5a3a2a'; g.lineWidth = 4; g.lineCap = 'round';
+  for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * 32, 134, 10, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+  g.beginPath(); g.arc(cx, 150, 10, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
+});
+const bagBlack = soft('#1b1b1b');
+const rpiMat = new THREE.MeshStandardMaterial({ roughness: 0.9, map: canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#1b1b1b'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff'; g.font = '700 92px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('RPI', w / 2, 160);
+}) });
+const people = [];
+// pose: 'walk' (standing, mid-stride) or 'sit' (hip at hipY, thighs forward, shins down to the ground or a footrest)
+function makeStudent(pose, hipY = 0.42, footY = 0) {
+  const g = new THREE.Group();
+  const add = (geo, m, parent, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  for (const s of [-1, 1]) {
+    if (pose === 'sit') {
+      add(new THREE.CylinderGeometry(0.08, 0.08, 0.34, 16), soft(ROBE), g, s * 0.09, hipY, 0.15).rotation.x = Math.PI / 2;   // thigh
+      const shin = hipY - footY;
+      add(new THREE.CylinderGeometry(0.07, 0.075, shin, 16), soft(ROBE), g, s * 0.09, footY + shin / 2, 0.3);                // shin
+      add(new THREE.SphereGeometry(0.09, 16, 12), soft('#f4f1ea'), g, s * 0.09, footY + 0.05, 0.34).scale.set(1, 0.6, 1.35);
+    } else {
+      add(new THREE.CylinderGeometry(0.075, 0.08, 0.36, 16), soft(ROBE), g, s * 0.09, 0.26, 0);
+      add(new THREE.SphereGeometry(0.09, 16, 12), soft('#f4f1ea'), g, s * 0.09, 0.05, 0.03).scale.set(1, 0.6, 1.35);
+    }
+  }
+  const up = new THREE.Group(); up.position.y = pose === 'sit' ? hipY : 0.42; g.add(up);
+  add(new THREE.CylinderGeometry(0.17, 0.22, 0.55, 28, 1, false, Math.PI), new THREE.MeshStandardMaterial({ map: robeTex, roughness: 0.9 }), up, 0, 0.27, 0);
+  add(new THREE.SphereGeometry(0.27, 32, 24), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8 }), up, 0, 0.8, 0).scale.set(1, 0.95, 0.95);
+  const arm = s => {
+    const p = new THREE.Group(); p.position.set(s * 0.2, 0.5, 0); up.add(p);
+    add(new THREE.CylinderGeometry(0.06, 0.075, 0.36, 14), soft(ROBE), p, 0, -0.18, 0);
+    add(new THREE.SphereGeometry(0.065, 14, 10), soft('#ffffff'), p, 0, -0.39, 0);
+    p.rotation.z = s * 0.25; return p;
+  };
+  const L = arm(-1), R = arm(1);
+  if (pose === 'walk') {
+    add(new THREE.BoxGeometry(0.34, 0.38, 0.14), [bagBlack, bagBlack, bagBlack, bagBlack, bagBlack, rpiMat], up, 0, 0.3, -0.25);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.42, 0.02), bagBlack, up, s * 0.1, 0.3, 0.19);
+    L.rotation.x = 0.35; R.rotation.x = -0.35;
+  } else { L.rotation.x = -0.5; R.rotation.x = -0.5; }   // hands resting forward
+  return g;
+}
+function makeWheelchair() {
+  const g = new THREE.Group(), steel = mat('#555');
+  for (const s of [-1, 1]) {
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 10, 40), dark); wheel.rotation.y = Math.PI / 2; wheel.position.set(s * 0.3, 0.3, -0.05); g.add(wheel);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.01, 8, 40), steel); rim.rotation.y = Math.PI / 2; rim.position.set(s * 0.33, 0.3, -0.05); g.add(rim);
+    const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 16), dark); caster.rotation.z = Math.PI / 2; caster.position.set(s * 0.22, 0.06, 0.32); g.add(caster);
+    box(0.03, 0.42, 0.03, steel, s * 0.22, 0.3, 0.3, g);                       // front post
+    box(0.03, 0.5, 0.03, steel, s * 0.24, 0.72, -0.27, g);                     // back post + handle
+    box(0.03, 0.03, 0.12, steel, s * 0.24, 0.96, -0.32, g);
+  }
+  box(0.48, 0.05, 0.45, mat('#3a5a7a'), 0, 0.47, -0.03, g);                   // seat
+  box(0.48, 0.38, 0.04, mat('#3a5a7a'), 0, 0.7, -0.26, g);                    // backrest
+  box(0.4, 0.03, 0.14, steel, 0, 0.1, 0.36, g);                               // footrest
+  return g;
+}
+// one student on the bench, one in a wheelchair in the no-step space, one walking up the path
+const sitter = makeStudent('sit', BH + 0.07); sitter.position.set(BX - 0.32, 0, BZ - 0.03); shelter.add(sitter); people.push(sitter);
+const chair = makeWheelchair(); chair.position.set(0.7, 0, 0.25); shelter.add(chair); people.push(chair);
+const rider = makeStudent('sit', 0.52, 0.13); rider.position.set(0.7, 0, 0.2); shelter.add(rider); people.push(rider);
+const walker = makeStudent('walk'); walker.position.set(2.5, 0, 1.4); walker.rotation.y = -2.0; shelter.add(walker); people.push(walker);
+const showPeople = on => people.forEach(p => p.visible = on);
+
 // labels: only the five things that matter
 const labelRenderer = new CSS2DRenderer();
 labelRenderer.domElement.className = 'labels';
@@ -456,7 +532,7 @@ $('moveBtn').onclick = () => {
   if (cur || queue.length) return;
   const x0 = shelter.position.x, x1 = x0 < 2 ? SPOT_B : 0;
   $('moveBtn').disabled = true; $('step').hidden = false;
-  step('6:00 AM. The seat sensor checks: nobody inside. If someone is, the robot waits.', 2400, () => k => sensor.material.color.set(k < 0.5 ? '#ffffff' : '#3fbf5f'));
+  step('Next morning, 6:00 AM. Everyone has gone. The seat sensor checks that nobody is inside; if someone is, the robot waits.', 2800, () => { showPeople(false); return k => sensor.material.color.set(k < 0.5 ? '#ffffff' : '#3fbf5f'); });
   step('The robot stops plowing and drives over.', 2000, () => glide(robot, robotAt(x0, ZOUT)));
   step('It slides two short forks into the slots under the seat.', 1600, () => glide(robot, robotAt(x0, ZIN)));
   step('It lifts the whole shelter about 5 cm.', 1000, () => k => { forks.position.y = LIFT * ease(k); shelter.position.y = LIFT * ease(k); });
@@ -478,7 +554,7 @@ function tick(now) {
   cur.fn(k);
   if (k === 1) {
     cur = null;
-    if (!queue.length) { $('moveBtn').disabled = false; $('step').textContent = 'Done. Press again to move it back.'; }
+    if (!queue.length) { $('moveBtn').disabled = false; showPeople(true); $('step').textContent = 'Done. People can use it in its new spot. Press again to move it back.'; }
   }
 }
 
