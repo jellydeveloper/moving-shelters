@@ -107,30 +107,30 @@
 <section id="campusView">
   <div class="cTop">
     <h1>Moving Shelters</h1>
-    <p class="lead">RPI in 2051. Every morning, robots move small warm shelters around campus to wherever people need a place to rest that day.</p>
+    <p class="lead">This is where all the shelters go. Pick a day and watch the robots move them at 6 AM.</p>
     <div class="days" role="group" aria-label="Pick a day">
       <button data-day="snow">Snow day</button>
       <button data-day="repair">Building repair</button>
       <button data-day="event">Event day</button>
     </div>
-    <p class="daynote" id="dayNote">Pick a day to watch the 6 AM move. Drag to look around, and click a shelter to step inside.</p>
+    <p class="daynote" id="dayNote">Drag to look around. You can click a shelter to see it up close.</p>
     <button class="plain" id="toShelter">← Back to the shelter</button>
   </div>
-  <div class="clock" id="clock"><b>5:30 AM</b><span>all shelters in the robot garage</span></div>
+  <div class="clock" id="clock"><b>5:30 AM</b><span>all the shelters are still in the garage</span></div>
   <div class="key">
     <span><i style="background:var(--orange)"></i>shelter</span>
-    <span><i style="background:var(--blue)"></i>extra shelter people asked for</span>
-    <span><i style="background:#2a2a2a"></i>robot (flat paths only)</span>
+    <span><i style="background:var(--blue)"></i>extra shelter (people asked for it)</span>
+    <span><i style="background:#2a2a2a"></i>robot (only uses flat paths)</span>
     <span><i style="background:#b3261e"></i>stairs</span>
-    <span><i style="background:none;border-top:1px solid #8c857a;height:0;vertical-align:3px"></i>hill contours every 5 m</span>
+    <span><i style="background:none;border-top:1px solid #8c857a;height:0;vertical-align:3px"></i>hill lines (every 5 m)</span>
   </div>
-  <div class="credit">Buildings, paths and stairs © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Hill from Copernicus DEM via Open-Meteo. The garage, shelters and repair site are imagined.</div>
+  <div class="credit">Buildings, paths and stairs © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Hill from Copernicus DEM via Open-Meteo. The garage, the shelters and the repair are made up for this project.</div>
 </section>
 
 <section id="closeView" class="show">
   <div class="cIntro">
     <h1>Moving Shelters</h1>
-    <p class="lead">RPI in 2051. Small warm shelters that robots move around campus every morning, to wherever people need a place to rest that day.</p>
+    <p class="lead">RPI in 2051. Basically, robots move small warm shelters around campus every morning, to wherever people need a place to rest.</p>
     <div class="days" role="group" aria-label="Pick a day">
       <button data-cday="snow">Snow day</button>
       <button data-cday="repair">Building repair</button>
@@ -148,7 +148,7 @@
   <div class="toast" id="toast"></div>
   <div class="phone" id="phone"><div class="scr">
     <div class="ph">Need a shelter somewhere else?</div>
-    <p>Tap a spot. If 3 people ask for the same spot, a robot brings one today. If not, it goes there tomorrow morning.</p>
+    <p>Pick a spot. If 3 people ask for the same spot, a robot brings one today. If not, it comes tomorrow morning.</p>
     <div id="spotBtns"></div>
     <button class="plain" id="phoneClose">Close</button>
   </div></div>
@@ -351,11 +351,11 @@ let repair = null;
   }
 }
 const DAYS = {
-  snow:   { note: 'Snow day: the hill is hardest. Shelters go to the top and bottom of the Approach, the top of the long stairs, and the bus stop where people wait in the cold. The robots plow as they drive; cleared paths show through the snow.',
+  snow:   { note: "Snow day. The hill is the hardest part, so shelters go to the top and bottom of the Approach, the top of the long stairs, and the bus stop where people wait in the cold. The robots also plow while they drive, so you can see the paths they cleared.",
             spots: ['approachTop', 'approachBottom', 'bigStairs', 'busStop'] },
-  repair: { note: 'Building repair day (imagined): a building is being fixed and the path next to it is closed (red). One shelter goes on the longer detour.',
+  repair: { note: "Building repair day (made up for this project). A building is being fixed, so the path next to it is closed (red). One shelter goes on the detour, since it's longer.",
             spots: ['detour', 'approachTop', 'approachBottom', 'busStop'] },
-  event:  { note: "Event day at '86 Field: shelters go around the field so people can sit and stay a while.",
+  event:  { note: "Event day at '86 Field. Shelters go around the field so people can sit down and stay for a while.",
             spots: ['field0', 'field1', 'field2', 'busStop'] },
 };
 pin('The Approach (stairs)', ...(() => { const [x, z] = toXZ(42.73064, -73.68480); return [x, ground(x, z) + 2, z]; })(), 'land', 110);
@@ -380,7 +380,7 @@ if (repair) {
     wrap.position.set((x0 + x1) / 2, base + hh / 2, (z0 + z1) / 2); repairGroup.add(wrap);
     const lines = new THREE.LineSegments(new THREE.EdgesGeometry(wrap.geometry), new THREE.LineBasicMaterial({ color: '#8a4a12' })); wrap.add(lines);
   }
-  const o = pin('Repair work (imagined): this path is closed', mx, ground(mx, mz) + 2, mz, 'warn', 54);
+  const o = pin('Path closed for repair (made up)', mx, ground(mx, mz) + 2, mz, 'warn', 54);
   cScene.remove(o); repairGroup.add(o); repairPin = o.element;
 }
 
@@ -437,7 +437,7 @@ const GARAGE = nearestNode(330, 110);
 const gx = GN[GARAGE][0], gz = GN[GARAGE][1];
 const garageBox = new THREE.Mesh(new THREE.BoxGeometry(120, 14, 30), new THREE.MeshStandardMaterial({ color: '#8d8a85', roughness: 0.9 }));
 garageBox.position.set(gx, ground(gx, gz + 30) + 7, gz + 30); garageBox.castShadow = true; cScene.add(garageBox);
-pin('Robot garage (imagined)', gx, ground(gx, gz + 30) + 14, gz + 30, 'land', 26);
+pin('Robot garage (made up)', gx, ground(gx, gz + 30) + 14, gz + 30, 'land', 26);
 const slot = i => [gx - 44 + i * 22, gz + 4];
 let day = null, requested = null;
 const reqs = {};
@@ -527,10 +527,10 @@ function stepCampus(now) {
   }
   cSun.intensity = 0.45 + 0.65 * Math.min(ms / total, 1);   // the sun comes up while they work
   const k = Math.min(ms / total, 1), min = Math.round(30 + 60 * k);
-  $('clock').innerHTML = `<b>${min >= 60 ? 6 : 5}:${String(min % 60).padStart(2, '0')} AM</b><span>robots moving shelters</span>`;
+  $('clock').innerHTML = `<b>${min >= 60 ? 6 : 5}:${String(min % 60).padStart(2, '0')} AM</b><span>robots are moving the shelters</span>`;
   if (ms >= total) {
     jobs = null; lift.fill(0);
-    $('clock').innerHTML = `<b>6:30 AM</b><span>${day === 'snow' ? 'shelters ready, robots back to plowing' : 'shelters ready'}</span>`; cSun.intensity = 1.1;
+    $('clock').innerHTML = `<b>6:30 AM</b><span>${day === 'snow' ? 'shelters are ready, robots went back to plowing' : 'shelters are ready'}</span>`; cSun.intensity = 1.1;
     document.querySelectorAll('[data-day]').forEach(b => b.disabled = false);
   }
 }
@@ -556,7 +556,7 @@ function placeDayNow(d) {                        // the end state of a day, with
   document.querySelectorAll('[data-day]').forEach(b => { b.classList.toggle('on', b.dataset.day === d); b.disabled = false; });
   $('dayNote').textContent = DAYS[d].note; dayLook(d);
   for (let i = 0; i < N; i++) { at[i] = i < SPARE ? DAYS[d].spots[i] : 'garage'; pos[i] = at[i] === 'garage' ? slot(i) : GN[SPOTS[at[i]].n]; rob[i] = slot(i); lift[i] = 0; }
-  $('clock').innerHTML = `<b>6:30 AM</b><span>shelters ready</span>`; cSun.intensity = 1.1;
+  $('clock').innerHTML = `<b>6:30 AM</b><span>shelters are ready</span>`; cSun.intensity = 1.1;
 }
 function goTo(d) {
   day = d; requested = null;
@@ -719,7 +719,7 @@ function paintSign() {
     g.fillStyle = '#b84a0c'; g.font = '700 22px Inter, sans-serif'; g.fillText(a.toUpperCase(), 30, 372 + k * 62);
     g.fillStyle = '#222'; g.font = '400 26px Inter, sans-serif'; g.fillText(b, 30, 402 + k * 62);
   });
-  g.fillStyle = '#999'; g.font = '400 18px Inter, sans-serif'; g.fillText('(example listings)', 30, 552);
+  g.fillStyle = '#999'; g.font = '400 18px Inter, sans-serif'; g.fillText('(just examples)', 30, 552);
   g.fillStyle = '#222'; g.fillRect(30, 590, 140, 140); g.fillStyle = '#fff'; g.fillRect(43, 603, 114, 114);
   g.fillStyle = '#222'; [[50, 610], [118, 610], [50, 678], [84, 644], [118, 678]].forEach(([x, y]) => g.fillRect(x, y, 32, 32));
   g.font = '700 28px Inter, sans-serif'; g.fillText('Need one', 196, 640); g.fillText('somewhere else?', 196, 676);
@@ -996,10 +996,10 @@ function label(parent, x, y, z, title, text, { len = 36, down = false } = {}) {
   const o = new CSS2DObject(d); o.position.set(x, y, z); parent.add(o);
 }
 label(shelter, 0.6, RH + 0.15, 0.3, 'Solar roof', 'powers the warm seat and the sign', { len: 24 });
-label(shelter, BX, BH + 0.1, BZ + 0.2, 'Warm seat for 2', 'armrests to push up · heavy base + battery below', { len: 130, down: true });
+label(shelter, BX, BH + 0.1, BZ + 0.2, 'Warm seat for 2', 'armrests help you get up, battery is under it', { len: 130, down: true });
 label(shelter, 0.6, 0.03, 0.4, 'No step', 'room for a wheelchair or stroller', { len: 60, down: true });
-label(shelter, SGX, SGY + SGH / 2 + 0.05, -D / 2 + 0.1, 'Sign', "today's map, events, Troy news, QR", { len: 18 });
-label(robot, 0, 0.42, 0, 'Maintenance robot', 'plows snow all day, moves shelters at 6 AM', { len: 30 });
+label(shelter, SGX, SGY + SGH / 2 + 0.05, -D / 2 + 0.1, 'Sign', "map of today's shelters, events, Troy news", { len: 18 });
+label(robot, 0, 0.42, 0, 'Maintenance robot', 'plows snow, moves shelters at 6 AM', { len: 30 });
 
 const edgeMat = new THREE.LineBasicMaterial({ color: '#222222' });
 scene.traverse(o => {
@@ -1026,19 +1026,19 @@ $('moveBtn').onclick = () => {
   if (cur || queue.length) return;
   const x0 = shelter.position.x, x1 = x0 < 2 ? SPOT_B : 0;
   $('moveBtn').disabled = true; $('step').hidden = false;
-  step('Next morning, 6:00 AM. Everyone has gone. The seat sensor checks that nobody is inside; if someone is, the robot waits.', 2800, () => { showPeople(false); return k => sensor.material.color.set(k < 0.5 ? '#ffffff' : '#3fbf5f'); });
-  step('The robot stops plowing and drives over.', 2000, () => glide(robot, robotAt(x0, ZOUT)));
+  step("6:00 AM the next morning. The seat sensor checks that nobody is inside first. If someone is still there, the robot waits.", 2800, () => { showPeople(false); return k => sensor.material.color.set(k < 0.5 ? '#ffffff' : '#3fbf5f'); });
+  step('The robot stops plowing and comes over.', 2000, () => glide(robot, robotAt(x0, ZOUT)));
   step('It slides two short forks into the slots under the seat.', 1600, () => glide(robot, robotAt(x0, ZIN)));
-  step('It lifts the whole shelter about 15 cm and keeps it level, so the corners clear slopes and dips.', 1600, () => k => { forks.position.y = LIFT * ease(k); shelter.position.y = LIFT * ease(k); });
-  step('It folds the roof and glass walls down, so the wind cannot catch it on the way.', 1800, () => k => setFold(ease(k)));
-  step("It carries it to where it's needed today, on flat ground.", 3400, () => k => {
+  step("It lifts the whole shelter about 15 cm and keeps it level, so it doesn't scrape on slopes.", 1600, () => k => { forks.position.y = LIFT * ease(k); shelter.position.y = LIFT * ease(k); });
+  step("The roof and glass walls fold down, so the wind can't push it over on the way.", 1800, () => k => setFold(ease(k)));
+  step("It carries it to where it's needed today. It only uses flat paths.", 3400, () => k => {
     const p = k < 0.25 ? [0, ease(k / 0.25)] : k < 0.75 ? [ease((k - 0.25) / 0.5), 1] : [1, 1 - ease((k - 0.75) / 0.25)];
     const x = x0 + (x1 - x0) * p[0], dz = OUT * p[1];
     robot.position.copy(robotAt(x, ZIN + dz)); shelter.position.set(x, LIFT, dz);
   });
-  step('At the new spot it unfolds again.', 1800, () => k => setFold(1 - ease(k)));
-  step('It sets it down on its heavy base.', 1000, () => k => { forks.position.y = LIFT * (1 - ease(k)); shelter.position.y = LIFT * (1 - ease(k)); });
-  step('Forks out, and back to plowing.', 2400, () => {
+  step('At the new spot, it unfolds again.', 1800, () => k => setFold(1 - ease(k)));
+  step('It puts it down on its heavy base.', 1000, () => k => { forks.position.y = LIFT * (1 - ease(k)); shelter.position.y = LIFT * (1 - ease(k)); });
+  step('Then it pulls the forks out and goes back to plowing.', 2400, () => {
     const a = glide(robot, robotAt(x1, ZOUT)); let b;
     return k => { if (k < 0.4) a(k / 0.4); else { b = b || glide(robot, PARK); b((k - 0.4) / 0.6); } };
   });
@@ -1050,7 +1050,7 @@ function tick(now) {
   cur.fn(k);
   if (k === 1) {
     cur = null;
-    if (!queue.length) { $('moveBtn').disabled = false; showPeople(true); $('step').textContent = 'Done. People can use it in its new spot. Press again to move it back.'; }
+    if (!queue.length) { $('moveBtn').disabled = false; showPeople(true); $('step').textContent = 'Done! People can use it at the new spot. Press the button again to move it back.'; }
   }
 }
 
@@ -1067,9 +1067,9 @@ function pick(e) {
   return hit.object.userData.what;
 }
 const SAY = {
-  seat: '<b>Warm seat for 2.</b> Heated by the solar battery in the base. Armrests help you push yourself up. Next to it there is room for a wheelchair or stroller, with no step.',
-  sign: "<b>The sign</b> shows where today's shelters are, so you can find the closest one. It also lists events, student groups, and Troy news. Tap the QR code to ask for a shelter.",
-  robot: '<b>Maintenance robot.</b> It plows snow all day. At 6 AM it moves shelters, the way a pallet jack moves a pallet.',
+  seat: "<b>Warm seat for 2.</b> It's heated by the battery in the base, and the solar roof charges it. The armrests help you push yourself up. Next to it there's room for a wheelchair or stroller, with no step.",
+  sign: "<b>The sign</b> shows where all of today's shelters are, so you can find the closest one. It also has campus events, student groups, and Troy news. Tap the QR code to ask for a shelter somewhere else.",
+  robot: '<b>Maintenance robot.</b> It plows snow all day, and at 6 AM it moves the shelters, kind of like a pallet jack in a warehouse.',
 };
 renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
@@ -1099,7 +1099,7 @@ $('spotBtns').onclick = e => {
     requested = k; $('phone').classList.remove('show');
     toast(`<b>3 people</b> asked for ${SPOTS[k].name}. A robot is bringing the extra shelter today. Press "See where shelters go each day" to watch.`);
   } else if (reqs[k] >= 3) toast(`3 people asked. The extra shelter is already out, so this one goes there <b>tomorrow morning</b>.`);
-  else toast(`Asked: ${reqs[k]} of 3 for ${SPOTS[k].name}. If it doesn't reach 3, it goes there tomorrow morning.`);
+  else toast(`You asked for ${SPOTS[k].name} (${reqs[k]} of 3). If 3 people don't ask, it comes tomorrow morning.`);
   spotButtons();
 };
 $('phoneClose').onclick = () => $('phone').classList.remove('show');
