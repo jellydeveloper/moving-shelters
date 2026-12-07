@@ -191,7 +191,7 @@ cR.setPixelRatio(Math.min(devicePixelRatio, 2)); cR.shadowMap.enabled = true;
 cView.prepend(cR.domElement);
 const cScene = new THREE.Scene(); cScene.background = new THREE.Color('#f4f3f0');
 const cCam = new THREE.PerspectiveCamera(38, 1, 1, 8000);
-cCam.position.set(-60, 720, 980);
+cCam.position.set(-40, 980, 640);   // looking down more, so buildings hide fewer paths
 const cCtl = new OrbitControls(cCam, cR.domElement);
 cCtl.target.set(-20, 20, -10); cCtl.enableDamping = true; cCtl.maxPolarAngle = Math.PI * 0.46; cCtl.minDistance = 60; cCtl.maxDistance = 1800;
 cScene.add(new THREE.HemisphereLight('#ffffff', '#cfcac2', 2.2));
@@ -239,7 +239,8 @@ for (const pc of C.pitches) {
   const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, ground(p.getX(k), p.getZ(k)) + 0.6);
   const is86 = pc.name === "'86 Field";
-  const pm = new THREE.MeshStandardMaterial({ color: is86 ? '#d4e77f' : '#e1ecbf', roughness: 1 });   // yellow-green, so fields read apart from the green paths pm.userData.base = pm.color.getHex(); pitchMats.push(pm);
+  // yellow-green, so fields read apart from the green paths
+  const pm = new THREE.MeshStandardMaterial({ color: is86 ? '#d4e77f' : '#e1ecbf', roughness: 1 }); pm.userData.base = pm.color.getHex(); pitchMats.push(pm);
   const m = new THREE.Mesh(g, pm); m.receiveShadow = true; cScene.add(m);
   if (is86) field86 = pc;
 }
@@ -258,21 +259,32 @@ function ribbons(list, width, color, lift) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide })); m.receiveShadow = true; cScene.add(m); return m;
 }
-const roadMesh = ribbons(C.lines.filter(l => l.k === 'road').map(l => l.p), 7, '#d3cfc7', 0.8);
-const footMesh = ribbons(C.lines.filter(l => l.k === 'foot').map(l => l.p), 2.6, '#c9c3b8', 1.0);
-ribbons(C.lines.filter(l => l.k === 'steps').map(l => l.p), 3.2, '#b3261e', 1.2);
+// Keep the map simple: draw paths only in the part of campus this story happens in,
+// skip parking-lot service lanes, and mark only the big stairs in red (robots avoid all stairs either way).
+const FOCUS = { x0: -440, x1: 440, z0: -150, z1: 195 };
+const inFocus = (x, z) => x > FOCUS.x0 && x < FOCUS.x1 && z > FOCUS.z0 && z < FOCUS.z1;
+const shown = k => C.lines.filter(l => l.k === k && l.p.some(([x, z]) => inFocus(x, z)));
+const roadMesh = ribbons(shown('road').map(l => l.p), 7, '#d3cfc7', 0.8);
+const footMesh = ribbons(shown('foot').map(l => l.p), 2.4, '#c9c3b8', 1.0);
+ribbons(shown('steps').filter(l => l.big).map(l => l.p), 3.6, '#b3261e', 1.2);
+ribbons(shown('steps').filter(l => !l.big).map(l => l.p), 2.4, '#d9c2b8', 1.1);
 // buildings: footprints pulled up to their height, sitting on the lowest ground under them
 {
   const geos = [];
+  const outGeos = [];
   for (const b of C.buildings) {
     const s = new THREE.Shape(b.p.map(([x, z]) => new THREE.Vector2(x, -z)));
     const g = new THREE.ExtrudeGeometry(s, { depth: b.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
     g.translate(0, Math.min(...b.p.map(([x, z]) => ground(x, z))) - 1, 0);
-    geos.push(g.index ? g.toNonIndexed() : g);
+    const cx = b.p.reduce((s, q) => s + q[0], 0) / b.p.length, cz = b.p.reduce((s, q) => s + q[1], 0) / b.p.length;
+    (inFocus(cx, cz) ? geos : outGeos).push(g.index ? g.toNonIndexed() : g);
   }
   const merged = mergeGeometries(geos);
   const m = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 })); m.castShadow = m.receiveShadow = true; cScene.add(m);
   cScene.add(new THREE.LineSegments(new THREE.EdgesGeometry(merged, 30), new THREE.LineBasicMaterial({ color: '#a8a39b' })));
+  // outside the focus area: faint and without outlines, so the eye stays on the story
+  const far = new THREE.Mesh(mergeGeometries(outGeos), new THREE.MeshStandardMaterial({ color: '#f3f1ed', transparent: true, opacity: 0.55, roughness: 1 }));
+  cScene.add(far);
 }
 
 /* --- routing for robots: the path network without stairs --- */
@@ -413,7 +425,7 @@ function dayLook(d) {
   pitchMats.forEach(m => m.color.set(snow ? '#eef1f4' : m.userData.base));
   cScene.background.set(snow ? '#e9edf1' : '#f4f3f0'); cView.style.background = snow ? '#e9edf1' : '#f4f3f0';
   snowFall.visible = snow; eventGroup.visible = d === 'event';
-  roadMesh.material.color.set(snow ? '#f1f3f6' : '#6f8f69'); footMesh.material.color.set(snow ? '#eef1f4' : '#aec7a2');   // green paths make the orange and red pop; snow covers them   // paths under snow until plowed
+  roadMesh.material.color.set(snow ? '#f1f3f6' : '#6f8f69'); footMesh.material.color.set(snow ? '#eef1f4' : '#cdc7bc');   // green paths make the orange and red pop; snow covers them   // paths under snow until plowed
   clearTrails();
 }
 /* --- garage (imagined), shelters and robots, drawn about 8x life size so you can see them --- */
