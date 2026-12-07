@@ -425,7 +425,7 @@ function dayLook(d) {
   pitchMats.forEach(m => m.color.set(snow ? '#eef1f4' : m.userData.base));
   cScene.background.set(snow ? '#e9edf1' : '#f4f3f0'); cView.style.background = snow ? '#e9edf1' : '#f4f3f0';
   snowFall.visible = snow; eventGroup.visible = d === 'event';
-  roadMesh.material.color.set(snow ? '#f1f3f6' : '#6f8f69'); footMesh.material.color.set(snow ? '#eef1f4' : '#cdc7bc');   // green paths make the orange and red pop; snow covers them   // paths under snow until plowed
+  roadMesh.material.color.set(snow ? '#f1f3f6' : '#b6cfab'); footMesh.material.color.set(snow ? '#eef1f4' : '#cdc7bc');   // green paths make the orange and red pop; snow covers them   // paths under snow until plowed
   clearTrails();
 }
 /* --- garage (imagined), shelters and robots, drawn about 8x life size so you can see them --- */
