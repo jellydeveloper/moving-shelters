@@ -521,7 +521,11 @@ function plan(targets) {
     at[i] = to;
   }
   patrol.fill(null);
-  if (!jobs.length) { jobs = null; return; }
+  if (!jobs.length) {                            // nothing to move: still show today's routes
+    jobs = null;
+    if (day !== 'snow') { clearTrails(); drawRoutes(at.filter(s => s !== 'garage')); }
+    return;
+  }
   total = Math.max(...jobs.map(j => j.len)) / SPEED * 1000;
   t0 = performance.now();
   document.querySelectorAll('[data-day]').forEach(b => b.disabled = true);
@@ -573,6 +577,9 @@ function placeDayNow(d) {                        // the end state of a day, with
   $('dayNote').textContent = DAYS[d].note; dayLook(d); drawRoutes(DAYS[d].spots);
   for (let i = 0; i < N; i++) { at[i] = i < SPARE ? DAYS[d].spots[i] : 'garage'; pos[i] = at[i] === 'garage' ? slot(i) : GN[SPOTS[at[i]].n]; rob[i] = slot(i); lift[i] = 0; }
   $('clock').innerHTML = `<b>6:30 AM</b><span>shelters are ready</span>`; cSun.intensity = 1.1;
+  const pts = DAYS[d].spots.map(k => GN[SPOTS[k].n]).concat([[gx, gz]]);   // frame today's spots and the garage
+  const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, mz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  frameCampus(new THREE.Vector3(mx, ground(mx, mz), mz), fitDist(Math.max(...pts.map(p => Math.hypot(p[0] - mx, p[1] - mz)))));
 }
 function goTo(d) {
   day = d; requested = null;
