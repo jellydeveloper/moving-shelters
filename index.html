@@ -121,6 +121,7 @@
     <span><i style="background:var(--orange)"></i>shelter</span>
     <span><i style="background:var(--blue)"></i>extra shelter (people asked for it)</span>
     <span><i style="background:#2a2a2a"></i>robot (only uses flat paths)</span>
+    <span><i style="background:#bdb6aa"></i>path the robots drove (cleared on snow days)</span>
     <span><i style="background:#b3261e"></i>stairs</span>
     <span><i style="background:none;border-top:1px solid #8c857a;height:0;vertical-align:3px"></i>hill lines (every 5 m)</span>
   </div>
@@ -376,7 +377,7 @@ if (repair) {
   if (bld) {
     const xs = bld.p.map(q => q[0]), zs = bld.p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     const base = Math.min(...bld.p.map(([x, z]) => ground(x, z))) - 1, hh = bld.h + 3;
-    const wrap = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 4, hh, z1 - z0 + 4), new THREE.MeshStandardMaterial({ color: '#e0a36f', transparent: true, opacity: .45, roughness: 1 }));
+    const wrap = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 4, hh, z1 - z0 + 4), new THREE.MeshStandardMaterial({ color: '#e07b35', transparent: true, opacity: .7, roughness: 1 }));
     wrap.position.set((x0 + x1) / 2, base + hh / 2, (z0 + z1) / 2); repairGroup.add(wrap);
     const lines = new THREE.LineSegments(new THREE.EdgesGeometry(wrap.geometry), new THREE.LineBasicMaterial({ color: '#8a4a12' })); wrap.add(lines);
   }
@@ -385,15 +386,18 @@ if (repair) {
 }
 
 if (repairPin) repairPin.style.visibility = 'hidden';
+setTimeout(() => { if (eventPin && day !== 'event') eventPin.style.visibility = 'hidden'; });
 const eventGroup = new THREE.Group(); eventGroup.visible = false; cScene.add(eventGroup);
+let eventPin = null;
 {
   const P = field86.p, cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length;
   const tentMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .9 }), topMat = cmat('#c8102e');
-  for (let k = 0; k < 6; k++) {
-    const x = cx - 45 + k * 18, z = cz + (k % 2 ? 10 : -10), y = ground(x, z);
-    const t = new THREE.Mesh(new THREE.BoxGeometry(9, 5, 9), tentMat); t.position.set(x, y + 2.5, z); t.castShadow = true; eventGroup.add(t);
-    const r = new THREE.Mesh(new THREE.ConeGeometry(7, 4, 4), topMat); r.rotation.y = Math.PI / 4; r.position.set(x, y + 7, z); r.castShadow = true; eventGroup.add(r);
+  for (let k = 0; k < 5; k++) {
+    const x = cx - 48 + k * 24, z = cz + (k % 2 ? 9 : -9), y = ground(x, z);
+    const t = new THREE.Mesh(new THREE.BoxGeometry(15, 8, 15), tentMat); t.position.set(x, y + 4, z); t.castShadow = true; eventGroup.add(t);
+    const r = new THREE.Mesh(new THREE.ConeGeometry(11.5, 6, 4), topMat); r.rotation.y = Math.PI / 4; r.position.set(x, y + 11, z); r.castShadow = true; eventGroup.add(r);
   }
+  const ep = pin("Event on '86 Field (made up)", cx, ground(cx, cz) + 14, cz, 'warn', 40); cScene.remove(ep); eventGroup.add(ep); eventPin = ep.element;
 }
 // snow day: falling snow over the campus
 const snowFall = (() => {
@@ -412,7 +416,6 @@ trailMesh.frustumCulled = false; trailMesh.receiveShadow = true; cScene.add(trai
 let trailN = 0; const trailLast = [];
 function clearTrails() { trailN = 0; trailGeo.setDrawRange(0, 0); trailLast.length = 0; }
 function trailAdd(i, p) {
-  if (day !== 'snow') return;
   const a = trailLast[i]; if (!a) { trailLast[i] = p; return; }
   const L = Math.hypot(p[0] - a[0], p[1] - a[1]);
   if (L < 4) return;
@@ -422,13 +425,25 @@ function trailAdd(i, p) {
   trailN++; trailGeo.setDrawRange(0, trailN * 6); trailGeo.attributes.position.needsUpdate = true;
   trailLast[i] = p;
 }
+function drawRoutes(spots) {                       // garage to each of today's spots, as if the robots just drove it
+  spots.forEach((s, k) => {
+    const pts = route(GARAGE, SPOTS[s].n), id = 100 + k;
+    trailLast[id] = null;
+    for (let j = 1; j < pts.length; j++) {
+      const [ax, az] = pts[j - 1], [bx, bz] = pts[j], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 6));
+      for (let s2 = 0; s2 <= n; s2++) trailAdd(id, [ax + (bx - ax) * s2 / n, az + (bz - az) * s2 / n]);
+    }
+  });
+}
 function dayLook(d) {
   const snow = d === 'snow';
-  terrainMat.color.set(snow ? '#f8f9fb' : '#e9e6df');
-  pitchMats.forEach(m => m.color.set(snow ? '#eef1f4' : m.userData.base));
-  cScene.background.set(snow ? '#e9edf1' : '#f4f3f0'); cView.style.background = snow ? '#e9edf1' : '#f4f3f0';
-  snowFall.visible = snow; eventGroup.visible = d === 'event';
-  roadMesh.material.color.set(snow ? '#f1f3f6' : '#b6cfab'); footMesh.material.color.set(snow ? '#eef1f4' : '#cdc7bc');   // green paths make the orange and red pop; snow covers them   // paths under snow until plowed
+  // Every day uses the same calm look: light ground and faded paths, so the paths the robots
+  // actually drive show up clearly. Only the snow day adds falling snow and a cooler sky.
+  terrainMat.color.set(snow ? '#f8f9fb' : '#f6f5f1');
+  pitchMats.forEach(m => m.color.set(snow ? '#eef1f4' : d === 'event' && m.userData.base === 0xd4e77f ? '#d4e77f' : '#e9efdd'));
+  cScene.background.set(snow ? '#e9edf1' : '#f1f0ec'); cView.style.background = snow ? '#e9edf1' : '#f1f0ec';
+  snowFall.visible = snow; eventGroup.visible = d === 'event'; if (eventPin) eventPin.style.visibility = d === 'event' ? '' : 'hidden';
+  roadMesh.material.color.set(snow ? '#f1f3f6' : '#ebe9e3'); footMesh.material.color.set(snow ? '#eef1f4' : '#eeece7');
   clearTrails();
 }
 /* --- garage (imagined), shelters and robots, drawn about 8x life size so you can see them --- */
@@ -517,19 +532,20 @@ function stepCampus(now) {
   const drive = (i, p, d) => { rob[i] = p.at(d); const h = p.dir(d); if (h !== null) rWant[i] = h; };
   for (const j of jobs) {
     let d = s; lift[j.i] = 0;
-    if (j.out) { if (d < j.out.L) { drive(j.i, j.out, d); trailAdd(j.i, rob[j.i]); continue; } d -= j.out.L; }
+    if (j.out) { if (d < j.out.L) { drive(j.i, j.out, d); if (day === 'snow') trailAdd(j.i, rob[j.i]); continue; } d -= j.out.L; }
     if (!j.carry) { drive(j.i, j.home, Math.min(d, j.home.L)); continue; }
     if (d < j.carry.L) { trailAdd(j.i, rob[j.i]);                      // carrying: the shelter rides on the robot and turns with it
       drive(j.i, j.carry, d); pos[j.i] = rob[j.i]; sWant[j.i] = rWant[j.i]; lift[j.i] = 0.4 * S; continue;
     }
     pos[j.i] = j.carry.at(j.carry.L); d -= j.carry.L;
-    if (j.home) { drive(j.i, j.home, Math.min(d, j.home.L)); trailAdd(j.i, rob[j.i]); } else rob[j.i] = pos[j.i];
+    if (j.home) { drive(j.i, j.home, Math.min(d, j.home.L)); if (day === 'snow') trailAdd(j.i, rob[j.i]); } else rob[j.i] = pos[j.i];
   }
   cSun.intensity = 0.45 + 0.65 * Math.min(ms / total, 1);   // the sun comes up while they work
   const k = Math.min(ms / total, 1), min = Math.round(30 + 60 * k);
   $('clock').innerHTML = `<b>${min >= 60 ? 6 : 5}:${String(min % 60).padStart(2, '0')} AM</b><span>robots are moving the shelters</span>`;
   if (ms >= total) {
     jobs = null; lift.fill(0);
+    if (day !== 'snow') { clearTrails(); drawRoutes(at.filter(s => s !== 'garage')); }   // leave just today's routes on the map
     $('clock').innerHTML = `<b>6:30 AM</b><span>${day === 'snow' ? 'shelters are ready, robots went back to plowing' : 'shelters are ready'}</span>`; cSun.intensity = 1.1;
     document.querySelectorAll('[data-day]').forEach(b => b.disabled = false);
   }
@@ -554,7 +570,7 @@ function placeDayNow(d) {                        // the end state of a day, with
   for (const k in reqs) delete reqs[k];
   repairGroup.visible = d === 'repair'; if (repairPin) repairPin.style.visibility = d === 'repair' ? '' : 'hidden';
   document.querySelectorAll('[data-day]').forEach(b => { b.classList.toggle('on', b.dataset.day === d); b.disabled = false; });
-  $('dayNote').textContent = DAYS[d].note; dayLook(d);
+  $('dayNote').textContent = DAYS[d].note; dayLook(d); drawRoutes(DAYS[d].spots);
   for (let i = 0; i < N; i++) { at[i] = i < SPARE ? DAYS[d].spots[i] : 'garage'; pos[i] = at[i] === 'garage' ? slot(i) : GN[SPOTS[at[i]].n]; rob[i] = slot(i); lift[i] = 0; }
   $('clock').innerHTML = `<b>6:30 AM</b><span>shelters are ready</span>`; cSun.intensity = 1.1;
 }
