@@ -145,7 +145,8 @@ const SPOTS = {
   approachTop:    { ...P(400, 172), name: 'Top of the Approach' },
   shuttle:        { ...P(500, 172), name: 'Shuttle stop' },
   green1:         { ...P(115, 122), name: 'Green space' },
-  green2:         { ...P(215, 122), name: 'Green space (2nd)' },
+  green2:         { ...P(215, 122), name: 'East end of the green' },
+  sidePath:       { ...P(600, 285), name: 'Halfway up the side path' },
   approachBottom: { ...P(330, 408), name: 'Bottom of the Approach' },
   detour:         { ...P(690, 272), name: 'On the detour' },
 };
@@ -166,6 +167,7 @@ const at = Array.from({ length: N }, () => 'garage');   // where each shelter is
 function route(spot, i) {                       // points from HUB to a spot (or to a garage slot)
   if (spot === 'garage') return [HUB, P(715, 120), slot(i)];
   const s = SPOTS[spot];
+  if (spot === 'sidePath') return [HUB, P(600, 150), P(600, 232), s];
   if (spot === 'approachBottom' || spot === 'detour') {
     const down = [HUB, P(600, 150), P(600, 232)];
     if (spot === 'detour') return [...down, s];
@@ -512,8 +514,8 @@ let toastTimer;
 function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500); }
 
 /* --- QR requests: 3 asks for one spot = the spare shelter comes today --- */
-function spotButtons() {                        // the detour only exists on repair day
-  $('spotBtns').innerHTML = Object.entries(SPOTS).filter(([k]) => k !== 'green2' && (k !== 'detour' || day === 'repair')).map(([k, s]) => {
+function spotButtons() {                        // repair day: detour open, side path closed
+  $('spotBtns').innerHTML = Object.entries(SPOTS).filter(([k]) => day === 'repair' ? k !== 'sidePath' : k !== 'detour').map(([k, s]) => {
     const has = at.includes(k), n = reqs[k] || 0;
     return `<button class="r" data-k="${k}">${s.name}<small>${has ? 'already has a shelter today' : k === requested ? 'extra shelter coming today' : n ? `${n} of 3 asked` : 'tap to ask'}</small></button>`;
   }).join('');
