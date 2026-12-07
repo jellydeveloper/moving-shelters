@@ -421,13 +421,9 @@ box(1.1, 0.3, 0.06, orange, 0, 0.27, 0.36, robot);                              
 const PARK = new THREE.Vector3(-7, 0, 2.8), SPOT_B = 4.4;
 robot.position.copy(PARK);
 
-/* ---------- people: the same round-headed students as the Project 2 rest stop ---------- */
-const ROBE = '#cfdfe6', SKIN = '#eab58c';
+/* ---------- people: round-headed students like the Project 2 rest stop, each in different RPI clothes ---------- */
+const SKIN = '#eab58c';
 const soft = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
-const robeTex = canvasTex(512, 256, (g, w, h) => {
-  g.fillStyle = ROBE; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#f3e19a'; g.beginPath(); g.moveTo(290, 0); g.lineTo(350, 0); g.lineTo(350, h); g.lineTo(190, h); g.closePath(); g.fill();
-});
 const faceTex = canvasTex(512, 256, g => {
   g.fillStyle = SKIN; g.fillRect(0, 0, 512, 256);
   const cx = 128;                                            // +z (front) of the sphere
@@ -437,40 +433,65 @@ const faceTex = canvasTex(512, 256, g => {
   for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * 32, 134, 10, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
   g.beginPath(); g.arc(cx, 150, 10, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
 });
-const bagBlack = soft('#1b1b1b');
-const rpiMat = new THREE.MeshStandardMaterial({ roughness: 0.9, map: canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#1b1b1b'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#fff'; g.font = '700 92px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('RPI', w / 2, 160);
-}) });
+// three outfits, all RPI but none the same
+const OUTFITS = {
+  hoodie: { style: 'hoodie', top: '#c8102e', ink: '#ffffff', pants: '#2b3a55', bag: '#4a4a4a' },   // red hoodie, big RPI
+  tee:    { style: 'tee',    top: '#d9d9d9', ink: '#c8102e', pants: '#1e1e1e', bag: '#23395d' },   // gray tee, red RPI
+  jacket: { style: 'jacket', top: '#1f2f4a', ink: '#ffffff', pants: '#b9a27a', bag: '#c8102e' },   // navy jacket, small RPI, khakis
+};
+function shirtTex(o) {                                       // front of the torso is the middle of the texture (u = 0.5)
+  return canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = o.top; g.fillRect(0, 0, w, h);
+    g.fillStyle = o.ink; g.textAlign = 'center';
+    if (o.style === 'jacket') {
+      g.fillStyle = '#111'; g.fillRect(w / 2 - 3, 0, 6, h);                       // zipper
+      g.fillStyle = o.ink; g.font = '700 26px Inter, sans-serif'; g.fillText('RPI', w / 2 + 44, 92);   // small chest logo
+    } else {
+      g.font = `700 ${o.style === 'hoodie' ? 58 : 46}px Inter, sans-serif`; g.fillText('RPI', w / 2, 128);
+      if (o.style === 'hoodie') { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(w / 2 - 60, 175, 120, 50); }   // front pocket
+    }
+  });
+}
+function makeBag(color) {
+  const g = new THREE.Group(), m = soft(color);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.15), m); b.castShadow = true; g.add(b);
+  const p = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.04), new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.7), roughness: 0.9 })); p.position.set(0, -0.08, 0.09); g.add(p);   // front pocket
+  return g;
+}
 const people = [];
 // pose: 'walk' (standing, mid-stride) or 'sit' (hip at hipY, thighs forward, shins down to the ground or a footrest)
-function makeStudent(pose, hipY = 0.42, footY = 0) {
-  const g = new THREE.Group();
-  const add = (geo, m, parent, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+function makeStudent(pose, o, hipY = 0.42, footY = 0) {
+  const g = new THREE.Group(), top = soft(o.top), pants = soft(o.pants), shoe = soft('#f4f1ea');
+  const add = (geo, m, parent, x, y, z) => { const ob = new THREE.Mesh(geo, m); ob.position.set(x, y, z); ob.castShadow = true; parent.add(ob); return ob; };
   for (const s of [-1, 1]) {
     if (pose === 'sit') {
-      add(new THREE.CylinderGeometry(0.08, 0.08, 0.34, 16), soft(ROBE), g, s * 0.09, hipY, 0.15).rotation.x = Math.PI / 2;   // thigh
+      add(new THREE.CylinderGeometry(0.08, 0.08, 0.34, 16), pants, g, s * 0.09, hipY, 0.15).rotation.x = Math.PI / 2;   // thigh
       const shin = hipY - footY;
-      add(new THREE.CylinderGeometry(0.07, 0.075, shin, 16), soft(ROBE), g, s * 0.09, footY + shin / 2, 0.3);                // shin
-      add(new THREE.SphereGeometry(0.09, 16, 12), soft('#f4f1ea'), g, s * 0.09, footY + 0.05, 0.34).scale.set(1, 0.6, 1.35);
+      add(new THREE.CylinderGeometry(0.07, 0.075, shin, 16), pants, g, s * 0.09, footY + shin / 2, 0.3);                // shin
+      add(new THREE.SphereGeometry(0.09, 16, 12), shoe, g, s * 0.09, footY + 0.05, 0.34).scale.set(1, 0.6, 1.35);
     } else {
-      add(new THREE.CylinderGeometry(0.075, 0.08, 0.36, 16), soft(ROBE), g, s * 0.09, 0.26, 0);
-      add(new THREE.SphereGeometry(0.09, 16, 12), soft('#f4f1ea'), g, s * 0.09, 0.05, 0.03).scale.set(1, 0.6, 1.35);
+      add(new THREE.CylinderGeometry(0.075, 0.08, 0.36, 16), pants, g, s * 0.09, 0.26, 0);
+      add(new THREE.SphereGeometry(0.09, 16, 12), shoe, g, s * 0.09, 0.05, 0.03).scale.set(1, 0.6, 1.35);
     }
   }
   const up = new THREE.Group(); up.position.y = pose === 'sit' ? hipY : 0.42; g.add(up);
-  add(new THREE.CylinderGeometry(0.17, 0.22, 0.55, 28, 1, false, Math.PI), new THREE.MeshStandardMaterial({ map: robeTex, roughness: 0.9 }), up, 0, 0.27, 0);
+  add(new THREE.CylinderGeometry(0.17, 0.22, 0.55, 28, 1, false, Math.PI), new THREE.MeshStandardMaterial({ map: shirtTex(o), roughness: 0.9 }), up, 0, 0.27, 0);
   add(new THREE.SphereGeometry(0.27, 32, 24), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8 }), up, 0, 0.8, 0).scale.set(1, 0.95, 0.95);
+  if (o.style === 'hoodie') add(new THREE.SphereGeometry(0.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), top, up, 0, 0.52, -0.12).scale.set(1.1, 0.6, 0.9);   // hood
+  if (o.style === 'jacket') add(new THREE.TorusGeometry(0.15, 0.04, 8, 24), top, up, 0, 0.55, 0).rotation.x = Math.PI / 2;                                 // collar
   const arm = s => {
     const p = new THREE.Group(); p.position.set(s * 0.2, 0.5, 0); up.add(p);
-    add(new THREE.CylinderGeometry(0.06, 0.075, 0.36, 14), soft(ROBE), p, 0, -0.18, 0);
-    add(new THREE.SphereGeometry(0.065, 14, 10), soft('#ffffff'), p, 0, -0.39, 0);
+    if (o.style === 'tee') {                                    // short sleeve, bare forearm
+      add(new THREE.CylinderGeometry(0.075, 0.075, 0.14, 14), top, p, 0, -0.07, 0);
+      add(new THREE.CylinderGeometry(0.055, 0.06, 0.22, 14), soft(SKIN), p, 0, -0.25, 0);
+    } else add(new THREE.CylinderGeometry(0.06, 0.075, 0.36, 14), top, p, 0, -0.18, 0);
+    add(new THREE.SphereGeometry(0.065, 14, 10), soft(SKIN), p, 0, -0.39, 0);
     p.rotation.z = s * 0.25; return p;
   };
   const L = arm(-1), R = arm(1);
   if (pose === 'walk') {
-    add(new THREE.BoxGeometry(0.34, 0.38, 0.14), [bagBlack, bagBlack, bagBlack, bagBlack, bagBlack, rpiMat], up, 0, 0.3, -0.25);
-    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.42, 0.02), bagBlack, up, s * 0.1, 0.3, 0.19);
+    const bag = makeBag(o.bag); bag.position.set(0, 0.3, -0.27); up.add(bag);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.42, 0.02), soft(o.bag), up, s * 0.1, 0.3, 0.19);   // straps over the shoulders
     L.rotation.x = 0.35; R.rotation.x = -0.35;
   } else { L.rotation.x = -0.5; R.rotation.x = -0.5; }   // hands resting forward
   return g;
@@ -490,11 +511,14 @@ function makeWheelchair() {
   box(0.4, 0.03, 0.14, steel, 0, 0.1, 0.36, g);                               // footrest
   return g;
 }
-// one student on the bench, one in a wheelchair in the no-step space, one walking up the path
-const sitter = makeStudent('sit', BH + 0.07); sitter.position.set(BX - 0.32, 0, BZ - 0.03); shelter.add(sitter); people.push(sitter);
+// red hoodie on the bench (bag on the seat next to them), gray tee in the wheelchair (bag on the handles),
+// navy jacket walking up with the bag on their back
+const sitter = makeStudent('sit', OUTFITS.hoodie, BH + 0.07); sitter.position.set(BX - 0.32, 0, BZ - 0.03); shelter.add(sitter); people.push(sitter);
+const seatBag = makeBag(OUTFITS.hoodie.bag); seatBag.position.set(BX + 0.3, BH + 0.26, BZ - 0.08); seatBag.rotation.y = 0.3; shelter.add(seatBag); people.push(seatBag);
 const chair = makeWheelchair(); chair.position.set(0.7, 0, 0.25); shelter.add(chair); people.push(chair);
-const rider = makeStudent('sit', 0.52, 0.13); rider.position.set(0.7, 0, 0.2); shelter.add(rider); people.push(rider);
-const walker = makeStudent('walk'); walker.position.set(2.5, 0, 1.4); walker.rotation.y = -2.0; shelter.add(walker); people.push(walker);
+const chairBag = makeBag(OUTFITS.tee.bag); chairBag.position.set(0, 0.7, -0.38); chair.add(chairBag);
+const rider = makeStudent('sit', OUTFITS.tee, 0.52, 0.13); rider.position.set(0.7, 0, 0.2); shelter.add(rider); people.push(rider);
+const walker = makeStudent('walk', OUTFITS.jacket); walker.position.set(2.5, 0, 1.4); walker.rotation.y = -1.15; shelter.add(walker); people.push(walker);
 const showPeople = on => people.forEach(p => p.visible = on);
 
 // labels: only the five things that matter
