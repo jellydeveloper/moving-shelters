@@ -16,21 +16,37 @@
   .go { background: var(--orange-text); color: #fff; border: 1px solid #8f3909; border-radius: 3px; padding: 9px 16px; }
   .go:disabled, .plain:disabled { opacity: .5; cursor: default; }
 
-  /* ---------- campus view (opens first) ---------- */
+  /* ---------- campus view (opens first): reads like a site-model drawing ---------- */
   #campusView { position: fixed; inset: 0; background: #f4f3f0; }
-  .cTop { position: absolute; top: 16px; left: 16px; width: min(520px, calc(100% - 32px)); background: rgba(255,255,255,.94); border-radius: 6px; padding: 14px 16px; z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  .lead { font-size: 15px; color: var(--muted); margin: 0 0 12px; line-height: 1.45; }
-  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
-  .clock { font-size: 14px; color: var(--muted); margin-top: 10px; }
-  .clock b { color: var(--ink); }
-  .daynote { font-size: 14px; margin: 6px 0 0; line-height: 1.4; }
-  .key { position: absolute; left: 16px; bottom: 12px; right: 16px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); z-index: 2; pointer-events: none; }
-  .key span { background: rgba(255,255,255,.9); padding: 2px 6px; border-radius: 2px; }
-  .key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
-  .pin { font-size: 12px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.92); padding: 2px 6px; border-radius: 3px; white-space: nowrap; transform: translateY(-14px); }
-  .pin.land { font-weight: 400; color: var(--muted); }
-  .pin.warn { color: #b3261e; }
+  ::selection { background: #f3c6a5; color: var(--ink); }
+  .cTop { position: absolute; top: 24px; left: 28px; width: min(430px, calc(100% - 56px)); z-index: 2;
+          text-shadow: 0 0 8px rgba(244,243,240,.95), 0 0 3px rgba(244,243,240,.95); }
+  h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; margin: 0 0 8px; }
+  .lead { font-size: 15px; color: #3d3d3d; margin: 0 0 18px; line-height: 1.5; }
+  .days { display: flex; gap: 24px; border-bottom: 1px solid #c9c3b8; }
+  .days button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0 0 9px;
+                 font: 600 15px Inter, sans-serif; color: #5f5a52; text-shadow: inherit; }
+  .days button:hover:not(:disabled) { color: var(--ink); }
+  .days button.on { color: var(--ink); border-bottom-color: var(--orange-text); }
+  .days button:disabled { cursor: default; }
+  .days button:focus-visible, .plain:focus-visible, .go:focus-visible { outline: 2px solid var(--orange-text); outline-offset: 3px; }
+  .daynote { font-size: 14px; color: #2f2f2f; margin: 12px 0 0; line-height: 1.5; min-height: 42px; }
+  .clock { position: absolute; top: 24px; right: 28px; text-align: right; z-index: 2; font-variant-numeric: tabular-nums;
+           text-shadow: 0 0 8px rgba(244,243,240,.95); }
+  .clock b { display: block; font-size: 36px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; }
+  .clock span { font-size: 13px; color: #4a4a4a; }
+  .key { position: absolute; left: 28px; bottom: 16px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: #3d3d3d; z-index: 2; pointer-events: none;
+         text-shadow: 0 0 6px rgba(244,243,240,.95); }
+  .key i { display: inline-block; width: 12px; height: 8px; margin-right: 6px; vertical-align: 0; }
+  .credit { position: absolute; right: 28px; bottom: 16px; max-width: 44ch; text-align: right; font-size: 11px; line-height: 1.4; color: #555; z-index: 2; }
+  .credit a { color: inherit; text-underline-offset: 2px; }
+  .pin .in { display: flex; flex-direction: column; align-items: center; transform: translateY(-50%); }
+  .pin span { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap;
+              text-shadow: 0 0 4px #fff, 0 0 2px #fff, 0 0 1px #fff; }
+  .pin i { width: 1px; background: #3a3a3a; }
+  .pin.land span { font-weight: 400; color: #3d3d3d; }
+  .pin.warn span { color: #a3211a; }
+  @media (max-width: 760px) { .clock { top: auto; bottom: 64px; } .credit { display: none; } h1 { font-size: 28px; } }
 
   /* ---------- close-up view ---------- */
   #closeView { position: fixed; inset: 0; background: #fff; display: none; }
@@ -71,22 +87,22 @@
 <section id="campusView">
   <div class="cTop">
     <h1>Moving Shelters</h1>
-    <p class="lead">RPI in 2051. Every morning, robots move small warm shelters around campus to wherever people need a place to rest that day. Pick a day to watch.</p>
-    <div class="controls">
-      <button class="plain" data-day="snow">Snow day</button>
-      <button class="plain" data-day="repair">Building repair day</button>
-      <button class="plain" data-day="event">Event day</button>
+    <p class="lead">RPI in 2051. Every morning, robots move small warm shelters around campus to wherever people need a place to rest that day.</p>
+    <div class="days" role="group" aria-label="Pick a day">
+      <button data-day="snow">Snow day</button>
+      <button data-day="repair">Building repair</button>
+      <button data-day="event">Event day</button>
     </div>
-    <div class="clock" id="clock"><b>5:30 AM</b> · all shelters in the robot garage</div>
-    <p class="daynote" id="dayNote">Drag to look around. Click a shelter to look inside.</p>
+    <p class="daynote" id="dayNote">Pick a day to watch the 6 AM move. Drag to look around, and click a shelter to step inside.</p>
   </div>
+  <div class="clock" id="clock"><b>5:30 AM</b><span>all shelters in the robot garage</span></div>
   <div class="key">
-    <span><i style="background:var(--orange)"></i>shelter (click to look inside)</span>
-    <span><i style="background:var(--blue)"></i>extra shelter, brought because people asked</span>
-    <span><i style="background:#2a2a2a"></i>robot (flat paths only, never stairs)</span>
+    <span><i style="background:var(--orange)"></i>shelter</span>
+    <span><i style="background:var(--blue)"></i>extra shelter people asked for</span>
+    <span><i style="background:#2a2a2a"></i>robot (flat paths only)</span>
     <span><i style="background:#b3261e"></i>stairs</span>
-    <span>Buildings, paths, stairs: © OpenStreetMap contributors. Hill: Copernicus DEM via Open-Meteo. Garage, shelters and repair site are imagined.</span>
   </div>
+  <div class="credit">Buildings, paths and stairs © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Hill from Copernicus DEM via Open-Meteo. The garage, shelters and repair site are imagined.</div>
 </section>
 
 <section id="closeView">
@@ -157,16 +173,18 @@ const cSun = new THREE.DirectionalLight('#ffffff', 1.1); cSun.position.set(-400,
 cSun.shadow.mapSize.set(4096, 4096); Object.assign(cSun.shadow.camera, { left: -700, right: 700, top: 500, bottom: -500, far: 2500 });
 cScene.add(cSun);
 const cLabels = new CSS2DRenderer(); cLabels.domElement.className = 'labels'; cView.appendChild(cLabels.domElement);
-function pin(text, x, y, z, cls = '') { const d = document.createElement('div'); d.className = 'pin ' + cls; d.textContent = text; const o = new CSS2DObject(d); o.position.set(x, y, z); cScene.add(o); return o; }
+function pinEl(text, cls = '', h = 22) { const d = document.createElement('div'); d.className = 'pin ' + cls; d.innerHTML = `<div class="in"><span></span><i style="height:${h}px"></i></div>`; d.querySelector('span').textContent = text; return d; }
+function pin(text, x, y, z, cls = '', h = 22) { const o = new CSS2DObject(pinEl(text, cls, h)); o.position.set(x, y, z); cScene.add(o); return o; }
 
 // terrain
+const terrainMat = new THREE.MeshStandardMaterial({ color: '#e9e6df', roughness: 1 }), pitchMats = [];
 {
   const Wm = (EL.E - EL.W) * KX, Dm = (EL.N - EL.S) * KZ;
   const g = new THREE.PlaneGeometry(Wm, Dm, 160, 96); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position;
   for (let k = 0; k < p.count; k++) p.setY(k, ground(p.getX(k), p.getZ(k)) - 0.3);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e9e6df', roughness: 1 })); m.receiveShadow = true; cScene.add(m);
+  const m = new THREE.Mesh(g, terrainMat); m.receiveShadow = true; cScene.add(m);
 }
 // fields and parks, draped on the hill
 let field86 = null;
@@ -175,7 +193,8 @@ for (const pc of C.pitches) {
   const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, ground(p.getX(k), p.getZ(k)) + 0.6);
   const is86 = pc.name === "'86 Field";
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: is86 ? '#a9d18e' : '#cfe2c2', roughness: 1 })); m.receiveShadow = true; cScene.add(m);
+  const pm = new THREE.MeshStandardMaterial({ color: is86 ? '#a9d18e' : '#cfe2c2', roughness: 1 }); pm.userData.base = pm.color.getHex(); pitchMats.push(pm);
+  const m = new THREE.Mesh(g, pm); m.receiveShadow = true; cScene.add(m);
   if (is86) field86 = pc;
 }
 // paths as flat ribbons that follow the ground
@@ -251,7 +270,7 @@ const SPOTS = {
     const dx = GN[n][0] - cx, dz = GN[n][1] - cz, side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north');
     SPOTS['field' + k] = { n, name: `'86 Field, ${side} side` };
   });
-  pin("'86 Field", cx, ground(cx, cz) + 6, cz, 'land');
+  pin("'86 Field", cx, ground(cx, cz) + 2, cz, 'land', 14);
 }
 // building repair (imagined): close the path segment closest to a spot between the library and '86 Field
 let repair = null;
@@ -278,9 +297,9 @@ const DAYS = {
   event:  { note: "Event day at '86 Field: shelters go around the field so people can sit and stay a while.",
             spots: ['field0', 'field1', 'field2', 'busStop'] },
 };
-pin('The Approach (stairs)', ...(() => { const [x, z] = toXZ(42.73064, -73.68480); return [x, ground(x, z) + 8, z]; })(), 'land');
-pin('Student Union', ...(() => { const [x, z] = toXZ(42.73023, -73.67670); return [x, ground(x, z) + 22, z]; })(), 'land');
-pin('Library', ...(() => { const [x, z] = toXZ(42.72972, -73.68279); return [x, ground(x, z) + 22, z]; })(), 'land');
+pin('The Approach (stairs)', ...(() => { const [x, z] = toXZ(42.73064, -73.68480); return [x, ground(x, z) + 2, z]; })(), 'land', 110);
+pin('Student Union', ...(() => { const [x, z] = toXZ(42.73023, -73.67670); return [x, ground(x, z) + 16, z]; })(), 'land', 30);
+pin('Library', ...(() => { const [x, z] = toXZ(42.72972, -73.68279); return [x, ground(x, z) + 16, z]; })(), 'land', 30);
 
 // repair site markers (only on repair day)
 let repairPin = null;
@@ -289,18 +308,54 @@ if (repair) {
   const [ax, az] = GN[repair.a], [bx, bz] = GN[repair.b];
   const g = ribbons([[GN[repair.a], GN[repair.b]]], 4, '#b3261e', 1.6); cScene.remove(g); repairGroup.add(g);
   const d = ribbons([repair.det], 3.4, '#f0b27a', 1.4); cScene.remove(d); repairGroup.add(d);
-  const o = pin('Path closed for building repair (imagined)', (ax + bx) / 2, ground((ax + bx) / 2, (az + bz) / 2) + 8, (az + bz) / 2, 'warn');
+  const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+  // the building nearest the closed path gets a scaffold wrap (imagined repair)
+  const cen = b => [b.p.reduce((s, q) => s + q[0], 0) / b.p.length, b.p.reduce((s, q) => s + q[1], 0) / b.p.length];
+  const bld = C.buildings.reduce((best, b) => { const [x, z] = cen(b); const dd = Math.hypot(x - mx, z - mz); return dd < best[1] ? [b, dd] : best; }, [null, Infinity])[0];
+  if (bld) {
+    const xs = bld.p.map(q => q[0]), zs = bld.p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const base = Math.min(...bld.p.map(([x, z]) => ground(x, z))) - 1, hh = bld.h + 3;
+    const wrap = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 4, hh, z1 - z0 + 4), new THREE.MeshStandardMaterial({ color: '#e0a36f', transparent: true, opacity: .45, roughness: 1 }));
+    wrap.position.set((x0 + x1) / 2, base + hh / 2, (z0 + z1) / 2); repairGroup.add(wrap);
+    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(wrap.geometry), new THREE.LineBasicMaterial({ color: '#8a4a12' })); wrap.add(lines);
+  }
+  const o = pin('Repair work (imagined): this path is closed', mx, ground(mx, mz) + 2, mz, 'warn', 54);
   cScene.remove(o); repairGroup.add(o); repairPin = o.element;
 }
 
 if (repairPin) repairPin.style.visibility = 'hidden';
+const eventGroup = new THREE.Group(); eventGroup.visible = false; cScene.add(eventGroup);
+{
+  const P = field86.p, cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length;
+  const tentMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .9 }), topMat = cmat('#c8102e');
+  for (let k = 0; k < 6; k++) {
+    const x = cx - 45 + k * 18, z = cz + (k % 2 ? 10 : -10), y = ground(x, z);
+    const t = new THREE.Mesh(new THREE.BoxGeometry(9, 5, 9), tentMat); t.position.set(x, y + 2.5, z); t.castShadow = true; eventGroup.add(t);
+    const r = new THREE.Mesh(new THREE.ConeGeometry(7, 4, 4), topMat); r.rotation.y = Math.PI / 4; r.position.set(x, y + 7, z); r.castShadow = true; eventGroup.add(r);
+  }
+}
+// snow day: falling snow over the campus
+const snowFall = (() => {
+  const n = 2500, p = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) { p[k * 3] = (Math.random() - .5) * 1300; p[k * 3 + 1] = Math.random() * 260; p[k * 3 + 2] = (Math.random() - .5) * 780; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: true, transparent: true, opacity: .9 }));
+  pts.visible = false; cScene.add(pts); return pts;
+})();
+function dayLook(d) {
+  const snow = d === 'snow';
+  terrainMat.color.set(snow ? '#f8f9fb' : '#e9e6df');
+  pitchMats.forEach(m => m.color.set(snow ? '#eef1f4' : m.userData.base));
+  cScene.background.set(snow ? '#e9edf1' : '#f4f3f0'); cView.style.background = snow ? '#e9edf1' : '#f4f3f0';
+  snowFall.visible = snow; eventGroup.visible = d === 'event';
+}
 /* --- garage (imagined), shelters and robots, drawn about 8x life size so you can see them --- */
 const S = 8, N = 5, SPARE = 4;
 const GARAGE = nearestNode(330, 110);
 const gx = GN[GARAGE][0], gz = GN[GARAGE][1];
 const garageBox = new THREE.Mesh(new THREE.BoxGeometry(120, 14, 30), new THREE.MeshStandardMaterial({ color: '#8d8a85', roughness: 0.9 }));
 garageBox.position.set(gx, ground(gx, gz + 30) + 7, gz + 30); garageBox.castShadow = true; cScene.add(garageBox);
-pin('Robot garage (imagined)', gx, ground(gx, gz) + 26, gz + 30, 'land');
+pin('Robot garage (imagined)', gx, ground(gx, gz + 30) + 14, gz + 30, 'land', 26);
 const slot = i => [gx - 44 + i * 22, gz + 4];
 let day = null, requested = null;
 const reqs = {};
@@ -316,16 +371,18 @@ for (let i = 0; i < N; i++) {
   s.children.forEach(c => { c.castShadow = true; c.userData.i = i; });
   cScene.add(s); shelterObjs.push(s);
   const r = new THREE.Mesh(new THREE.BoxGeometry(1.0 * S, 0.35 * S, 0.6 * S), cmat('#2a2a2a')); r.castShadow = true; cScene.add(r); robotObjs.push(r);
-  const d = document.createElement('div'); d.className = 'pin'; const o = new CSS2DObject(d); o.position.y = 3.4 * S; s.add(o); shelterPins.push(d);
+  const d = pinEl(''); const o = new CSS2DObject(d); o.position.y = 2.5 * S; s.add(o); shelterPins.push(d);
 }
 const pos = Array.from({ length: N }, (_, i) => slot(i)), rob = Array.from({ length: N }, (_, i) => slot(i)), lift = Array(N).fill(0);
-const heading = Array(N).fill(0);
+const rHead = Array(N).fill(0), sHead = Array(N).fill(0), rWant = Array(N).fill(0), sWant = Array(N).fill(0);
+const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;   // shortest way round
 function placeAll() {
   for (let i = 0; i < N; i++) {
-    const [x, z] = pos[i]; shelterObjs[i].position.set(x, ground(x, z) + lift[i], z); shelterObjs[i].rotation.y = heading[i];
-    const [rx, rz] = rob[i]; robotObjs[i].position.set(rx, ground(rx, rz) + 0.18 * S, rz); robotObjs[i].rotation.y = heading[i];
-    shelterPins[i].textContent = !jobs && at[i] !== 'garage' ? SPOTS[at[i]].name : '';
-    shelterPins[i].style.display = shelterPins[i].textContent ? '' : 'none';
+    const [x, z] = pos[i]; shelterObjs[i].position.set(x, ground(x, z) + lift[i], z); sHead[i] = turn(sHead[i], sWant[i], 0.12); shelterObjs[i].rotation.y = sHead[i];
+    const [rx, rz] = rob[i]; robotObjs[i].position.set(rx, ground(rx, rz) + 0.18 * S, rz); rHead[i] = turn(rHead[i], rWant[i], 0.12); robotObjs[i].rotation.y = rHead[i];
+    const t = !jobs && at[i] !== 'garage' ? SPOTS[at[i]].name : '';
+    if (shelterPins[i].dataset.t !== t) { shelterPins[i].dataset.t = t; shelterPins[i].querySelector('span').textContent = t; shelterPins[i].querySelector('i').style.height = (at[i] === 'approachBottom' ? 44 : /south/.test(t) ? 56 : 24) + 'px'; }
+    shelterPins[i].style.display = t ? '' : 'none';
   }
 }
 
@@ -335,7 +392,10 @@ let jobs = null, t0 = 0, total = 0;
 function poly(pts) {
   const seg = []; let L = 0;
   for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push([pts[k - 1], pts[k], L, d]); L += d; }
-  return { L, at(s) { for (const [a, b, l0, d] of seg) if (s <= l0 + d) { const k = d ? (s - l0) / d : 1; return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], Math.atan2(b[0] - a[0], b[1] - a[1])]; } const e = pts[pts.length - 1]; return [e, null]; } };
+  const at = s => { for (const [a, b, l0, d] of seg) if (s <= l0 + d) { const k = d ? (s - l0) / d : 1; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; } return pts[pts.length - 1]; };
+  // direction from a little behind to 14 m ahead: ignores the tiny zig-zags in the path data
+  const dir = s => { const p = at(Math.max(s - 3, 0)), q = at(Math.min(s + 14, L)); return Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.5 ? Math.atan2(q[0] - p[0], q[1] - p[1]) : null; };
+  return { L, at, dir };
 }
 const nodeOf = (spot, i) => spot === 'garage' ? GARAGE : SPOTS[spot].n;
 const pathFor = (from, to, i) => {
@@ -363,19 +423,22 @@ function plan(targets) {
 function stepCampus(now) {
   if (!jobs) return;
   const ms = now - t0, s = ms / 1000 * SPEED;
-  const put = (arr, i, [p, h]) => { arr[i] = p; if (h !== null) heading[i] = h; };
+  const drive = (i, p, d) => { rob[i] = p.at(d); const h = p.dir(d); if (h !== null) rWant[i] = h; };
   for (const j of jobs) {
     let d = s; lift[j.i] = 0;
-    if (j.out) { if (d < j.out.L) { put(rob, j.i, j.out.at(d)); continue; } d -= j.out.L; }
-    if (d < j.carry.L) { const r = j.carry.at(d); put(rob, j.i, r); pos[j.i] = r[0]; lift[j.i] = 0.4 * S; continue; }
-    pos[j.i] = j.carry.at(j.carry.L)[0]; d -= j.carry.L;
-    if (j.home) put(rob, j.i, j.home.at(d)); else rob[j.i] = pos[j.i];
+    if (j.out) { if (d < j.out.L) { drive(j.i, j.out, d); continue; } d -= j.out.L; }
+    if (d < j.carry.L) {                      // carrying: the shelter rides on the robot and turns with it
+      drive(j.i, j.carry, d); pos[j.i] = rob[j.i]; sWant[j.i] = rWant[j.i]; lift[j.i] = 0.4 * S; continue;
+    }
+    pos[j.i] = j.carry.at(j.carry.L); d -= j.carry.L;
+    if (j.home) drive(j.i, j.home, d); else rob[j.i] = pos[j.i];
   }
+  cSun.intensity = 0.45 + 0.65 * Math.min(ms / total, 1);   // the sun comes up while they work
   const k = Math.min(ms / total, 1), min = Math.round(30 + 60 * k);
-  $('clock').innerHTML = `<b>${min >= 60 ? 6 : 5}:${String(min % 60).padStart(2, '0')} AM</b> · robots moving shelters`;
+  $('clock').innerHTML = `<b>${min >= 60 ? 6 : 5}:${String(min % 60).padStart(2, '0')} AM</b><span>robots moving shelters</span>`;
   if (ms >= total) {
     jobs = null; lift.fill(0);
-    $('clock').innerHTML = `<b>6:30 AM</b> · shelters ready, robots back to plowing`;
+    $('clock').innerHTML = `<b>6:30 AM</b><span>shelters ready, robots back to plowing</span>`; cSun.intensity = 1.1;
     document.querySelectorAll('[data-day]').forEach(b => b.disabled = false);
   }
 }
@@ -384,7 +447,12 @@ function goTo(d) {
   for (const k in reqs) delete reqs[k];
   repairGroup.visible = d === 'repair'; if (repairPin) repairPin.style.visibility = d === 'repair' ? '' : 'hidden';
   document.querySelectorAll('[data-day]').forEach(b => b.classList.toggle('on', b.dataset.day === d));
-  $('dayNote').textContent = DAYS[d].note + ' Click a shelter to look inside.';
+  $('dayNote').textContent = DAYS[d].note;
+  dayLook(d);
+  const pts = DAYS[d].spots.map(k => GN[SPOTS[k].n]).concat([[gx, gz]]);
+  const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, mz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const span = Math.max(...pts.map(p => Math.hypot(p[0] - mx, p[1] - mz)));
+  frameCampus(new THREE.Vector3(mx, ground(mx, mz), mz), fitDist(span));
   // shelters already on one of today's spots stay; the others take the rest; the spare goes home
   const want = [...DAYS[d].spots], targets = Array(N).fill('garage');
   for (let i = 0; i < SPARE; i++) { const k = want.indexOf(at[i]); if (k >= 0) { targets[i] = at[i]; want.splice(k, 1); } }
@@ -392,6 +460,14 @@ function goTo(d) {
   plan(targets);
 }
 document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => goTo(b.dataset.day));
+let camMove = null;
+// distance that fits a circle of this radius on screen, using the narrower of the two view angles
+const fitDist = r => { const v = cCam.fov * Math.PI / 360, h = Math.atan(Math.tan(v) * cCam.aspect); return Math.max(380, (r + 60) / Math.tan(Math.min(v, h)) * 1.05); };
+function frameCampus(target, dist) {        // glide the camera so today's spots and the garage are in view
+  const dirv = cCam.position.clone().sub(cCtl.target).normalize();
+  const p0 = cCam.position.clone(), t0c = cCtl.target.clone(), p1 = target.clone().add(dirv.multiplyScalar(dist)), start = performance.now();
+  camMove = now => { const k = Math.min((now - start) / 1400, 1), e = 1 - Math.pow(1 - k, 3); cCam.position.lerpVectors(p0, p1, e); cCtl.target.lerpVectors(t0c, target, e); if (k === 1) camMove = null; };
+}
 {
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
   const hitShelter = e => {
@@ -762,7 +838,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 renderer.setAnimationLoop(now => {
-  if (!view.classList.contains('show')) { stepCampus(now); placeAll(); cCtl.update(); cR.render(cScene, cCam); cLabels.render(cScene, cCam); return; }
+  if (!view.classList.contains('show')) { stepCampus(now); placeAll(); if (camMove) camMove(now); if (snowFall.visible) { const a = snowFall.geometry.attributes.position; for (let k = 1; k < a.array.length; k += 3) { a.array[k] -= 0.35; if (a.array[k] < 0) a.array[k] = 260; } a.needsUpdate = true; } cCtl.update(); cR.render(cScene, cCam); cLabels.render(cScene, cCam); return; }
   tick(now);
   heat.material.color.setHSL(0.07, 1, 0.72 + 0.04 * Math.sin(now / 600));
   const follow = (shelter.position.x + 0.4 - controls.target.x) * 0.06;   // camera keeps the shelter in view while it moves
