@@ -19,6 +19,7 @@
   /* ---------- campus view (opens first): reads like a site-model drawing ---------- */
   #campusView { position: fixed; inset: 0; background: #f4f3f0; }
   ::selection { background: #f3c6a5; color: var(--ink); }
+  .cTop button { text-shadow: none; }
   .cTop { position: absolute; top: 24px; left: 28px; width: min(430px, calc(100% - 56px)); z-index: 2;
           text-shadow: 0 0 8px rgba(244,243,240,.95), 0 0 3px rgba(244,243,240,.95); }
   h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; margin: 0 0 8px; }
@@ -49,13 +50,29 @@
   @media (max-width: 760px) { .clock { top: auto; bottom: 64px; } .credit { display: none; } h1 { font-size: 28px; } }
 
   /* ---------- close-up view ---------- */
-  #closeView { position: fixed; inset: 0; background: #fff; display: none; }
+  #closeView { position: fixed; inset: 0; background: #fff; display: none; z-index: 10; }
   #closeView.show { display: block; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-  .cIntro { position: absolute; top: 18px; left: 20px; right: 200px; pointer-events: none; z-index: 2; }
-  .cIntro h2 { font-size: 24px; margin: 4px 0 4px; }
+  .cIntro { position: absolute; top: 24px; left: 28px; width: min(430px, calc(100% - 56px)); pointer-events: none; z-index: 2;
+            text-shadow: 0 0 8px rgba(255,255,255,.9); }
+  .cIntro .days, .cIntro button { pointer-events: auto; }
+  .where { font-size: 14px; font-weight: 600; margin: 12px 0 2px; }
+  #closeView { transition: background-color .6s; }
+  #closeView.night { background: #141b29; color: #eef2f6; }
+  #closeView.night .cIntro { text-shadow: 0 0 8px rgba(20,27,41,.95); }
+  #closeView.night .lead, #closeView.night .hint { color: #c9d2dc; }
+  #closeView.night .days { border-bottom-color: #4a5566; }
+  #closeView.night .days button { color: #aeb8c4; }
+  #closeView.night .days button:hover:not(:disabled), #closeView.night .days button.on { color: #fff; }
+  #closeView.night .days button.on { border-bottom-color: #f08a4b; }
+  #closeView.night .plain { background: #1d2636; color: #fff; border-color: #8d99a8; }
+  #closeView.night .step { background: rgba(20,27,41,.9); color: #fff; }
+  #closeView.night .lbl .txt { background: rgba(20,27,41,.88); color: #c9d2dc; }
+  #closeView.night .lbl .txt b { color: #fff; }
+  #closeView.night .lbl .ln { background: #c9d2dc; }
   .hint { font-size: 14px; color: var(--muted); max-width: 480px; line-height: 1.4; }
-  #backBtn { position: absolute; top: 18px; right: 20px; z-index: 5; }
+  #backBtn { position: absolute; top: 24px; right: 28px; z-index: 5; }
+  #toShelter { margin-top: 14px; }
   .bar { position: absolute; left: 20px; bottom: 18px; right: 20px; display: flex; gap: 10px; align-items: center; z-index: 2; flex-wrap: wrap; }
   .step { font-size: 15px; font-weight: 600; background: rgba(255,255,255,.92); padding: 4px 8px; border-radius: 3px; }
   .labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
@@ -78,7 +95,7 @@
   .scr .r { display: block; width: 100%; margin-bottom: 8px; padding: 10px 12px; font-size: 15px; font-weight: 700; color: var(--orange-text); background: #fff; border: 3px solid var(--orange); border-radius: 12px; text-align: left; }
   .scr .r small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
   .scr .plain { width: 100%; }
-  @media (max-width: 700px) { .how { grid-template-columns: 1fr; } h1 { font-size: 24px; } .cIntro { right: 20px; top: 64px; } }
+  @media (max-width: 700px) { .how { grid-template-columns: 1fr; } h1 { font-size: 24px; } .cIntro { top: 70px; } }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 </style>
 </head>
@@ -94,6 +111,7 @@
       <button data-day="event">Event day</button>
     </div>
     <p class="daynote" id="dayNote">Pick a day to watch the 6 AM move. Drag to look around, and click a shelter to step inside.</p>
+    <button class="plain" id="toShelter">← Back to the shelter</button>
   </div>
   <div class="clock" id="clock"><b>5:30 AM</b><span>all shelters in the robot garage</span></div>
   <div class="key">
@@ -106,12 +124,19 @@
   <div class="credit">Buildings, paths and stairs © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Hill from Copernicus DEM via Open-Meteo. The garage, shelters and repair site are imagined.</div>
 </section>
 
-<section id="closeView">
+<section id="closeView" class="show">
   <div class="cIntro">
-    <h2 id="cTag">One shelter, up close</h2>
-    <div class="hint">Drag to look around. Click the seat, the sign, or the QR code on the sign.</div>
+    <h1>Moving Shelters</h1>
+    <p class="lead">RPI in 2051. Small warm shelters that robots move around campus every morning, to wherever people need a place to rest that day.</p>
+    <div class="days" role="group" aria-label="Pick a day">
+      <button data-cday="snow">Snow day</button>
+      <button data-cday="repair">Building repair</button>
+      <button data-cday="event">Event day</button>
+    </div>
+    <p class="where" id="cTag"></p>
+    <div class="hint">Drag to look around. Click the seat, the sign, the QR code or the robot.</div>
   </div>
-  <button class="plain" id="backBtn">← Back to campus</button>
+  <button class="plain" id="backBtn">See where shelters go each day →</button>
   <div class="bar">
     <button class="go" id="moveBtn">Watch the robot move it</button>
     <button class="plain" id="labelsBtn">Hide labels</button>
@@ -509,6 +534,15 @@ function stepPatrol(dt) {
     trailAdd(i, rob[i]);
   }
 }
+function placeDayNow(d) {                        // the end state of a day, without the animation
+  jobs = null; patrol.fill(null); day = d; requested = null;
+  for (const k in reqs) delete reqs[k];
+  repairGroup.visible = d === 'repair'; if (repairPin) repairPin.style.visibility = d === 'repair' ? '' : 'hidden';
+  document.querySelectorAll('[data-day]').forEach(b => { b.classList.toggle('on', b.dataset.day === d); b.disabled = false; });
+  $('dayNote').textContent = DAYS[d].note; dayLook(d);
+  for (let i = 0; i < N; i++) { at[i] = i < SPARE ? DAYS[d].spots[i] : 'garage'; pos[i] = at[i] === 'garage' ? slot(i) : GN[SPOTS[at[i]].n]; rob[i] = slot(i); lift[i] = 0; }
+  $('clock').innerHTML = `<b>6:30 AM</b><span>shelters ready</span>`; cSun.intensity = 1.1;
+}
 function goTo(d) {
   day = d; requested = null;
   for (const k in reqs) delete reqs[k];
@@ -567,7 +601,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49;
 controls.minDistance = 3; controls.maxDistance = 18;
 
-scene.add(new THREE.HemisphereLight('#ffffff', '#d6d3ce', 2.4));
+const hemi = new THREE.HemisphereLight('#ffffff', '#d6d3ce', 2.4); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffffff', 0.8);
 sun.position.set(5, 9, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
@@ -587,8 +621,8 @@ function canvasTex(w, h, paint) {
 }
 const noEdges = new Set();
 
-box(26, 0.1, 12, snow, 2, -0.05, 0);
-box(26, 0.02, 2.4, path, 2, 0.01, 2.8);           // cleared path in front
+box(40, 0.1, 30, snow, 2, -0.05, -4);
+box(40, 0.02, 2.4, path, 2, 0.01, 2.8);           // cleared path in front
 
 const shelter = new THREE.Group(); scene.add(shelter);
 const clickable = [];
@@ -686,7 +720,12 @@ for (const sx of [-1, 1]) box(0.14, 0.14, 0.62, mat('#111'), sx * 0.45, 0.07, 0,
 const forks = new THREE.Group(); robot.add(forks);
 for (const sx of [-0.3, 0.3]) box(0.18, 0.05, 0.6, orange, sx, 0.035, -0.6, forks);           // slide into the slots
 box(1.1, 0.3, 0.06, orange, 0, 0.27, 0.36, robot);                                            // plow blade (raised)
-const PARK = new THREE.Vector3(-7, 0, 2.8), SPOT_B = 4.4;
+const lensMat = new THREE.MeshBasicMaterial({ color: '#fff4d6' });
+for (const sx of [-0.38, 0.38]) box(0.12, 0.06, 0.02, lensMat, sx, 0.22, 0.4, robot);
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: '#7a5a20' })); beacon.position.set(0, 0.34, -0.1); robot.add(beacon);
+const headlight = new THREE.SpotLight('#fff1cf', 0, 14, 0.55, 0.6, 1.4); headlight.position.set(0, 0.3, 0.42); robot.add(headlight);
+const hlTarget = new THREE.Object3D(); hlTarget.position.set(0, 0, 5); robot.add(hlTarget); headlight.target = hlTarget;
+const PARK = new THREE.Vector3(-4.4, 0, 2.8), SPOT_B = 4.4;
 robot.position.copy(PARK);
 
 /* ---------- people: round-headed students like the Project 2 rest stop, each in different RPI clothes ---------- */
@@ -711,7 +750,11 @@ function shirtTex(o) {                                       // front of the tor
   return canvasTex(512, 256, (g, w, h) => {
     g.fillStyle = o.top; g.fillRect(0, 0, w, h);
     g.fillStyle = o.ink; g.textAlign = 'center';
-    if (o.style === 'jacket') {
+    if (o.style === 'coat') {                                   // puffer: quilted bands, zipper, small chest logo
+      g.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 30; y < h; y += 42) g.fillRect(0, y, w, 4);
+      g.fillStyle = '#111'; g.fillRect(w / 2 - 3, 0, 6, h);
+      g.fillStyle = o.ink; g.font = '700 26px Inter, sans-serif'; g.fillText('RPI', w / 2 + 46, 92);
+    } else if (o.style === 'jacket') {
       g.fillStyle = '#111'; g.fillRect(w / 2 - 3, 0, 6, h);                       // zipper
       g.fillStyle = o.ink; g.font = '700 26px Inter, sans-serif'; g.fillText('RPI', w / 2 + 44, 92);   // small chest logo
     } else {
@@ -743,7 +786,18 @@ function makeStudent(pose, o, hipY = 0.42, footY = 0) {
     }
   }
   const up = new THREE.Group(); up.position.y = pose === 'sit' ? hipY : 0.42; g.add(up);
-  add(new THREE.CylinderGeometry(0.17, 0.22, 0.55, 28, 1, false, Math.PI), new THREE.MeshStandardMaterial({ map: shirtTex(o), roughness: 0.9 }), up, 0, 0.27, 0);
+  const torso = add(new THREE.CylinderGeometry(0.17, 0.22, 0.55, 28, 1, false, Math.PI), new THREE.MeshStandardMaterial({ map: shirtTex(o), roughness: 0.9 }), up, 0, 0.27, 0);
+  if (o.style === 'coat') torso.scale.set(1.14, 1, 1.14);
+  if (o.beanie) {                                               // knit beanie with a fold and a pom
+    add(new THREE.SphereGeometry(0.285, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), soft(o.beanie), up, 0, 0.8, 0);
+    add(new THREE.TorusGeometry(0.277, 0.036, 8, 32), soft(o.beanie), up, 0, 0.87, 0).rotation.x = Math.PI / 2;
+    add(new THREE.SphereGeometry(0.065, 12, 10), soft(o.pom || '#ffffff'), up, 0, 1.12, 0);
+  }
+  if (o.scarf) {                                                // RPI scarf: red and white stripes
+    const sm = new THREE.MeshStandardMaterial({ roughness: 1, map: canvasTex(256, 32, (s, w, h) => { for (let x = 0; x < w; x += 32) { s.fillStyle = (x / 32) % 2 ? '#ffffff' : '#c8102e'; s.fillRect(x, 0, 32, h); } }) });
+    add(new THREE.TorusGeometry(0.17, 0.055, 10, 28), sm, up, 0, 0.56, 0).rotation.x = Math.PI / 2;
+    const tail = add(new THREE.BoxGeometry(0.11, 0.32, 0.035), sm, up, 0.09, 0.4, 0.2); tail.rotation.z = 0.12;
+  }
   add(new THREE.SphereGeometry(0.27, 32, 24), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.8 }), up, 0, 0.8, 0).scale.set(1, 0.95, 0.95);
   if (o.style === 'hoodie') add(new THREE.SphereGeometry(0.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), top, up, 0, 0.52, -0.12).scale.set(1.1, 0.6, 0.9);   // hood
   if (o.style === 'jacket') add(new THREE.TorusGeometry(0.15, 0.04, 8, 24), top, up, 0, 0.55, 0).rotation.x = Math.PI / 2;                                 // collar
@@ -752,7 +806,7 @@ function makeStudent(pose, o, hipY = 0.42, footY = 0) {
     if (o.style === 'tee') {                                    // short sleeve, bare forearm
       add(new THREE.CylinderGeometry(0.075, 0.075, 0.14, 14), top, p, 0, -0.07, 0);
       add(new THREE.CylinderGeometry(0.055, 0.06, 0.22, 14), soft(SKIN), p, 0, -0.25, 0);
-    } else add(new THREE.CylinderGeometry(0.06, 0.075, 0.36, 14), top, p, 0, -0.18, 0);
+    } else add(new THREE.CylinderGeometry(o.style === 'coat' ? 0.075 : 0.06, o.style === 'coat' ? 0.088 : 0.075, 0.36, 14), top, p, 0, -0.18, 0);
     add(new THREE.SphereGeometry(0.065, 14, 10), soft(SKIN), p, 0, -0.39, 0);
     p.rotation.z = s * 0.25; return p;
   };
@@ -779,15 +833,141 @@ function makeWheelchair() {
   box(0.4, 0.03, 0.14, steel, 0, 0.1, 0.36, g);                               // footrest
   return g;
 }
-// red hoodie on the bench (bag on the seat next to them), gray tee in the wheelchair (bag on the handles),
-// navy jacket walking up with the bag on their back
-const sitter = makeStudent('sit', OUTFITS.hoodie, BH + 0.07); sitter.position.set(BX - 0.32, 0, BZ - 0.03); shelter.add(sitter); people.push(sitter);
-const seatBag = makeBag(OUTFITS.hoodie.bag); seatBag.position.set(BX + 0.3, BH + 0.26, BZ - 0.08); seatBag.rotation.y = 0.3; shelter.add(seatBag); people.push(seatBag);
-const chair = makeWheelchair(); chair.position.set(0.7, 0, 0.25); shelter.add(chair); people.push(chair);
-const chairBag = makeBag(OUTFITS.tee.bag); chairBag.position.set(0, 0.7, -0.38); chair.add(chairBag);
-const rider = makeStudent('sit', OUTFITS.tee, 0.52, 0.13); rider.position.set(0.7, 0, 0.2); shelter.add(rider); people.push(rider);
-const walker = makeStudent('walk', OUTFITS.jacket); walker.position.set(2.5, 0, 1.4); walker.rotation.y = -1.15; shelter.add(walker); people.push(walker);
-const showPeople = on => people.forEach(p => p.visible = on);
+// What people wear depends on the day. Bench: one student, bag on the seat next to them.
+// Wheelchair: one student, bag on the handles. One more walking up with a backpack.
+const RED = '#c8102e';
+const LOOKS = {
+  snow:   { sit:  { style: 'coat', top: RED, ink: '#ffffff', pants: '#2b3a55', bag: '#4a4a4a', beanie: '#ffffff', pom: RED },
+            ride: { style: 'coat', top: '#2b3a55', ink: '#ffffff', pants: '#1e1e1e', bag: '#23395d', beanie: RED, pom: '#ffffff', scarf: true },
+            walk: { style: 'coat', top: '#3a3a3a', ink: RED, pants: '#4b4038', bag: RED, beanie: RED, pom: '#ffffff', scarf: true } },
+  event:  { sit:  { style: 'hoodie', top: RED, ink: '#ffffff', pants: '#2b3a55', bag: '#4a4a4a', scarf: true },
+            ride: { style: 'tee', top: RED, ink: '#ffffff', pants: '#1e1e1e', bag: '#23395d', scarf: true },
+            walk: { style: 'jacket', top: RED, ink: '#ffffff', pants: '#b9a27a', bag: '#ffffff', scarf: true } },
+  repair: { sit: OUTFITS.hoodie, ride: OUTFITS.tee, walk: OUTFITS.jacket },
+};
+let peopleVisible = true;
+function buildPeople(d) {
+  for (const p of people) p.removeFromParent();
+  people.length = 0;
+  const L = LOOKS[d];
+  const sitter = makeStudent('sit', L.sit, BH + 0.07); sitter.position.set(BX - 0.32, 0, BZ - 0.03); shelter.add(sitter); people.push(sitter);
+  const seatBag = makeBag(L.sit.bag); seatBag.position.set(BX + 0.3, BH + 0.26, BZ - 0.08); seatBag.rotation.y = 0.3; shelter.add(seatBag); people.push(seatBag);
+  const chair = makeWheelchair(); chair.position.set(0.7, 0, 0.25); shelter.add(chair); people.push(chair);
+  const chairBag = makeBag(L.ride.bag); chairBag.position.set(0, 0.7, -0.38); chair.add(chairBag);
+  const rider = makeStudent('sit', L.ride, 0.52, 0.13); rider.position.set(0.7, 0, 0.2); shelter.add(rider); people.push(rider);
+  const walker = makeStudent('walk', L.walk); walker.position.set(2.5, 0, 1.4); walker.rotation.y = -1.15; shelter.add(walker); people.push(walker);
+  people.forEach(p => p.visible = peopleVisible);
+}
+const showPeople = on => { peopleVisible = on; people.forEach(p => p.visible = on); };
+
+/* ---------- surroundings: trees, a lamp, buildings behind; plus a set for each day ---------- */
+const envAll = new THREE.Group(); scene.add(envAll);
+const bark = mat('#6b5443'), leaf = mat('#7fa86a'), crowns = [];
+for (const [x, z, s] of [[-5.5, -4.6, 1], [-2.8, -6, 1.2], [6.2, -5, 1.1], [9.5, -6.2, 1], [-9, -3.8, 0.9], [12.5, -4.2, 1.2]]) {
+  const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); envAll.add(t);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.2, 8), bark); trunk.position.y = 1.1; trunk.castShadow = true; t.add(trunk);
+  for (const [a, h, r] of [[0.6, 1.5, 0.5], [-0.7, 1.8, 2.1], [0.4, 2.0, 3.8]]) {          // bare branches (seen in winter)
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.9, 6), bark); b.position.set(Math.cos(r) * 0.25, h, Math.sin(r) * 0.25); b.rotation.set(Math.sin(r) * a, 0, Math.cos(r) * a); t.add(b);
+  }
+  const cr = new THREE.Group(); t.add(cr); crowns.push(cr);
+  for (const [cx, cy, cz, cs] of [[0, 2.6, 0, 1.0], [0.45, 2.3, 0.2, 0.75], [-0.4, 2.25, -0.25, 0.7]]) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(cs, 14, 10), leaf); m.position.set(cx, cy, cz); m.castShadow = true; cr.add(m);
+  }
+}
+// street lamp by the path
+const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 10), mat('#2f3438')); lampPost.position.set(-3.4, 1.8, 1.55); envAll.add(lampPost);
+const lampHead = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.25), mat('#2f3438')); lampHead.position.set(-3.2, 3.6, 1.55); envAll.add(lampHead);
+const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.18), new THREE.MeshBasicMaterial({ color: '#8d8a82' })); bulb.position.set(-3.2, 3.53, 1.55); envAll.add(bulb);
+const lampLight = new THREE.PointLight('#ffd9a0', 0, 10, 1.6); lampLight.position.set(-3.2, 3.4, 1.55); envAll.add(lampLight);
+// campus buildings in the distance; windows light up before sunrise
+const winTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d9d4cc'; g.fillRect(0, 0, w, h); g.fillStyle = '#9aa3ad'; for (let y = 16; y < h; y += 40) for (let x = 14; x < w; x += 36) g.fillRect(x, y, 20, 24); });
+const litTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let y = 16; y < h; y += 40) for (let x = 14; x < w; x += 36) if (Math.sin(x * 12.9 + y * 78.2) > 0.1) g.fillRect(x, y, 20, 24); });
+const bldMat = new THREE.MeshStandardMaterial({ map: winTex, emissive: '#ffcf8a', emissiveMap: litTex, emissiveIntensity: 0, roughness: 1 });
+for (const [x, w, h] of [[-8, 7, 8], [1, 9, 11], [10.5, 7, 7.5]]) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 5), bldMat); b.position.set(x * 1.6, h / 2, -21); b.receiveShadow = true; envAll.add(b);
+}
+// warm light inside the shelter roof (on at night)
+const roofLed = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.025, 0.05), new THREE.MeshBasicMaterial({ color: '#ffe2b0' })); roofLed.position.set(0, roofUnder(0.2) - 0.03, 0.2); upper.add(roofLed);
+const roofLight = new THREE.PointLight('#ffcf94', 0, 5, 1.8); roofLight.position.set(0.1, 1.9, 0.1); upper.add(roofLight);
+
+const env = { snow: new THREE.Group(), event: new THREE.Group(), repair: new THREE.Group() };
+Object.values(env).forEach(g => { g.visible = false; scene.add(g); });
+// snow day: falling snow and plowed-up banks along the path
+const flakes = (() => {
+  const n = 1800, p = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) { p[k * 3] = Math.random() * 30 - 13; p[k * 3 + 1] = Math.random() * 9; p[k * 3 + 2] = Math.random() * 16 - 10; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.05, transparent: true, opacity: 0.9 }));
+})();
+env.snow.add(flakes);
+const bankMat = mat('#ffffff');
+for (let x = -12; x <= 16; x += 2.2) for (const z of [1.45, 4.15]) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 8), bankMat); m.scale.set(1.2, 0.18, 0.35); m.position.set(x + (z > 2 ? 1 : 0), 0.02, z); env.snow.add(m);
+}
+// event day: tents, a pennant string, balloons
+const tentWhite = mat('#ffffff'), tentRed = mat(RED);
+for (const [x, z] of [[-6.5, -6.5], [7.5, -7]]) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3), tentWhite); b.position.set(x, 1, z); b.castShadow = true; env.event.add(b);
+  const r = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.1, 4), tentRed); r.rotation.y = Math.PI / 4; r.position.set(x, 2.55, z); r.castShadow = true; env.event.add(r);
+}
+{
+  const p0 = new THREE.Vector3(-9, 3.4, -5.2), p1 = new THREE.Vector3(11, 3.4, -5.2);
+  for (const p of [p0, p1]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 8), mat('#555')); pole.position.set(p.x, 1.6, p.z); env.event.add(pole); }
+  const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.18, 0, 0, 0.18, 0, 0, 0, -0.38, 0], 3)); tri.computeVertexNormals();
+  for (let k = 0; k <= 30; k++) {
+    const t = k / 30, x = p0.x + (p1.x - p0.x) * t, y = 3.4 - Math.sin(t * Math.PI) * 0.6;
+    const m = new THREE.Mesh(tri, new THREE.MeshStandardMaterial({ color: k % 2 ? '#ffffff' : RED, side: THREE.DoubleSide })); m.position.set(x, y, p0.z); env.event.add(m);
+  }
+  for (const [x, y, col] of [[-4.4, 2.9, RED], [-4.1, 3.2, '#ffffff'], [-3.8, 2.8, RED]]) {
+    const bl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), mat(col)); bl.scale.y = 1.15; bl.position.set(x, y, -4.2); env.event.add(bl);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, y - 1, 4), mat('#777')); st.position.set(x, (y - 1) / 2 + 0.75, -4.2); env.event.add(st);
+  }
+}
+// repair day: barrier, cones, a "path closed" sign, scaffolding on the building behind
+{
+  const stripe = canvasTex(256, 32, (g, w, h) => { for (let x = -32; x < w + 32; x += 32) { g.fillStyle = (x / 32) % 2 ? '#ffffff' : '#e8651e'; g.beginPath(); g.moveTo(x, h); g.lineTo(x + 32, h); g.lineTo(x + 48, 0); g.lineTo(x + 16, 0); g.fill(); } });
+  const bm = new THREE.MeshStandardMaterial({ map: stripe, roughness: 0.8 });
+  for (const x of [4.6, 6.4]) {
+    for (const y of [0.55, 0.95]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 0.04), bm); b.position.set(x, y, 1.45); env.repair.add(b); }
+    for (const dx of [-0.75, 0.75]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.05, 0.05), mat('#555')); l.position.set(x + dx, 0.52, 1.45); env.repair.add(l); }
+  }
+  const coneM = mat('#e8651e');
+  for (const x of [3.7, 7.4, 8.2]) {
+    const cn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 16), coneM); cn.position.set(x, 0.25, 2.0); cn.castShadow = true; env.repair.add(cn);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.08, 16), mat('#ffffff')); band.position.set(x, 0.3, 2.0); env.repair.add(band);
+  }
+  const signTex2 = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#e8651e'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = '700 34px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('PATH CLOSED', w / 2, 74); g.font = '600 28px Inter, sans-serif'; g.fillText('Detour this way', w / 2, 128); g.fillRect(w / 2 - 40, 148, 64, 10); g.beginPath(); g.moveTo(w / 2 + 24, 136); g.lineTo(w / 2 + 52, 153); g.lineTo(w / 2 + 24, 170); g.fill(); });
+  const ps = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.68, 0.03), [mat('#333'), mat('#333'), mat('#333'), mat('#333'), new THREE.MeshStandardMaterial({ map: signTex2 }), mat('#333')]);
+  ps.position.set(3.7, 0.8, 1.7); ps.rotation.x = -0.18; ps.castShadow = true; env.repair.add(ps);
+  const pipe = mat('#8a8f94');
+  for (let x = -3; x <= 5.5; x += 1.7) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 11.5, 6), pipe); v.position.set(x, 5.75, -18.3); env.repair.add(v); }
+  for (let y = 1.5; y <= 11; y += 1.9) { const hz = new THREE.Mesh(new THREE.BoxGeometry(9, 0.05, 0.05), pipe); hz.position.set(1.25, y, -18.3); env.repair.add(hz); const plank = new THREE.Mesh(new THREE.BoxGeometry(9, 0.04, 0.5), mat('#b48a5a')); plank.position.set(1.25, y - 0.02, -18.55); env.repair.add(plank); }
+}
+
+/* ---------- the mood of each day: light, sky, ground, people ---------- */
+let mood = null;
+const MOODS = {
+  snow:   { bg: '#141b29', fog: [14, 34], hemi: ['#9fb3d1', '#2a3140', 0.45], sun: 0.12, ground: '#eef2f7', path: '#7d8794', night: true },
+  event:  { bg: '#e6eff6', fog: null, hemi: ['#ffffff', '#d6d3ce', 2.4], sun: 0.9, ground: '#a9cf8f', path: '#dcdad6', night: false },
+  repair: { bg: '#e7e8ea', fog: null, hemi: ['#f2f3f5', '#cfcac2', 2.0], sun: 0.55, ground: '#e4e1db', path: '#cfccc6', night: false },
+};
+const FEATURE = { snow: 'approachTop', repair: 'detour', event: 'field0' };
+function setMood(d) {
+  if (mood === d) return; mood = d;
+  const m = MOODS[d];
+  scene.background.set(m.bg); scene.fog = m.fog ? new THREE.Fog(m.bg, ...m.fog) : null;
+  hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]); hemi.intensity = m.hemi[2]; sun.intensity = m.sun;
+  snow.color.set(m.ground); path.color.set(m.path);
+  Object.entries(env).forEach(([k, g]) => g.visible = k === d);
+  crowns.forEach(cr => cr.visible = d !== 'snow');                  // bare trees in winter
+  lampLight.intensity = m.night ? 6 : 0; bulb.material.color.set(m.night ? '#ffe6b8' : '#8d8a82');
+  bldMat.emissiveIntensity = m.night ? 0.9 : 0;
+  roofLight.intensity = m.night ? 3.5 : 0; roofLed.visible = m.night;
+  headlight.intensity = m.night ? 28 : 0; lensMat.color.set(m.night ? '#fff8e6' : '#d9d2bf');
+  view.classList.toggle('night', m.night);
+  document.querySelectorAll('[data-cday]').forEach(b => b.classList.toggle('on', b.dataset.cday === d));
+  buildPeople(d);
+}
 
 // labels: only the five things that matter
 const labelRenderer = new CSS2DRenderer();
@@ -901,7 +1081,7 @@ $('spotBtns').onclick = e => {
   reqs[k] = (reqs[k] || 0) + 1;
   if (reqs[k] >= 3 && !requested && day) {
     requested = k; $('phone').classList.remove('show');
-    toast(`<b>3 people</b> asked for ${SPOTS[k].name}. A robot is bringing the extra shelter today. Go back to campus to watch.`);
+    toast(`<b>3 people</b> asked for ${SPOTS[k].name}. A robot is bringing the extra shelter today. Press "See where shelters go each day" to watch.`);
   } else if (reqs[k] >= 3) toast(`3 people asked. The extra shelter is already out, so this one goes there <b>tomorrow morning</b>.`);
   else toast(`Asked: ${reqs[k]} of 3 for ${SPOTS[k].name}. If it doesn't reach 3, it goes there tomorrow morning.`);
   spotButtons();
@@ -910,15 +1090,21 @@ $('phoneClose').onclick = () => $('phone').classList.remove('show');
 $('phone').onclick = e => { if (e.target.id === 'phone') $('phone').classList.remove('show'); };
 
 /* --- switching views --- */
+const DAYNAME = { snow: 'Snow day', repair: 'Building repair day', event: 'Event day' };
 function openClose(i) {
-  here = i; paintSign();
-  $('cTag').textContent = at[i] === 'garage' ? 'One shelter, up close: in the robot garage' : `One shelter, up close: ${SPOTS[at[i]].name}`;
-  view.classList.add('show'); document.body.style.overflow = 'hidden';
-  camera.position.set(3.4, 3.0, 7.8); controls.target.set(0.4, 1.0, 0);
+  here = i; setMood(day || 'snow'); paintSign();
+  $('cTag').textContent = `${DAYNAME[day || 'snow']} · ${at[i] === 'garage' ? 'in the robot garage' : SPOTS[at[i]].name.replace(' (2nd)', '')}`;
+  view.classList.add('show');
+  camera.position.set(1.6, 3.2, 10.2); controls.target.set(-1.0, 1.0, 0.6);
   resize();
 }
+document.querySelectorAll('[data-cday]').forEach(b => b.onclick = () => {
+  if (cur || queue.length) return;                // not in the middle of a move
+  const d = b.dataset.cday; placeDayNow(d); openClose(at.indexOf(FEATURE[d]));
+});
+$('toShelter').onclick = () => openClose(here ?? at.indexOf(FEATURE[day || 'snow']));
 $('backBtn').onclick = () => {
-  view.classList.remove('show'); document.body.style.overflow = '';
+  view.classList.remove('show'); resizeCampus();
   $('phone').classList.remove('show');
   if (requested && at[SPARE] !== requested) { const targets = [...at]; targets[SPARE] = requested; plan(targets); }
 };
@@ -930,10 +1116,23 @@ function resize() {
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
+placeDayNow('snow'); openClose(at.indexOf(FEATURE.snow));
 renderer.setAnimationLoop(now => {
   if (!view.classList.contains('show')) { const dt = Math.min((now - (window.__lt || now)) / 1000, 0.1); window.__lt = now; stepCampus(now); stepPatrol(dt); placeAll(); if (camMove) camMove(now); if (snowFall.visible) { const a = snowFall.geometry.attributes.position; for (let k = 1; k < a.array.length; k += 3) { a.array[k] -= 0.35; if (a.array[k] < 0) a.array[k] = 260; } a.needsUpdate = true; } cCtl.update(); cR.render(cScene, cCam); cLabels.render(cScene, cCam); if ((window.__f = (window.__f || 0) + 1) % 6 === 0) declutter(); return; }
   tick(now);
   heat.material.color.setHSL(0.07, 1, 0.72 + 0.04 * Math.sin(now / 600));
+  if (mood === 'snow') {
+    const a = flakes.geometry.attributes.position;
+    for (let k = 0; k < a.count; k++) { let y = a.getY(k) - 0.012; if (y < 0) y = 9; a.setY(k, y); a.setX(k, a.getX(k) + Math.sin(now / 900 + k) * 0.002); }
+    a.needsUpdate = true;
+    beacon.material.color.set(Math.sin(now / 180) > 0 ? '#ffb347' : '#5a4320');
+    if (!cur && !queue.length) {                  // between moves the robot plows the path, headlights on
+      const tx = PARK.x + 1.2 * Math.sin(now / 3200), dir = Math.cos(now / 3200) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      robot.position.x += (tx - robot.position.x) * 0.08; robot.position.z += (PARK.z - robot.position.z) * 0.08;
+      robot.rotation.y += Math.atan2(Math.sin(dir - robot.rotation.y), Math.cos(dir - robot.rotation.y)) * 0.06;
+    }
+  } else beacon.material.color.set('#5a4320');
+  if (cur && robot.rotation.y) robot.rotation.y *= 0.85;   // face the shelter while moving it
   const follow = (shelter.position.x + 0.4 - controls.target.x) * 0.06;   // camera keeps the shelter in view while it moves
   controls.target.x += follow; camera.position.x += follow;
   controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
