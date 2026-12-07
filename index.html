@@ -16,25 +16,21 @@
   .go { background: var(--orange-text); color: #fff; border: 1px solid #8f3909; border-radius: 3px; padding: 9px 16px; }
   .go:disabled, .plain:disabled { opacity: .5; cursor: default; }
 
-  /* ---------- map view ---------- */
-  #mapView { max-width: 1100px; margin: 0 auto; padding: 24px 24px 32px; }
-  h1 { font-size: 30px; margin: 4px 0 6px; }
-  .lead { font-size: 17px; color: var(--muted); margin: 0 0 18px; max-width: 640px; line-height: 1.45; }
-  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-  .how div { background: #f6f4f1; border-radius: 4px; padding: 10px 12px; font-size: 14px; color: var(--muted); line-height: 1.4; }
-  .how b { display: block; color: var(--ink); font-size: 15px; }
-  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-  .clock { margin-left: auto; font-size: 14px; color: var(--muted); }
+  /* ---------- campus view (opens first) ---------- */
+  #campusView { position: fixed; inset: 0; background: #f4f3f0; }
+  .cTop { position: absolute; top: 16px; left: 16px; width: min(520px, calc(100% - 32px)); background: rgba(255,255,255,.94); border-radius: 6px; padding: 14px 16px; z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { font-size: 15px; color: var(--muted); margin: 0 0 12px; line-height: 1.45; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .clock { font-size: 14px; color: var(--muted); margin-top: 10px; }
   .clock b { color: var(--ink); }
-  .daynote { font-size: 15px; margin: 0 0 10px; min-height: 22px; }
-  svg.map { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: #fbfaf8; }
-  svg.map text { font: 600 12px Inter, sans-serif; fill: #666; }
-  svg.map .big { font-size: 13px; fill: #444; }
-  svg.map .spot { font-weight: 400; font-size: 11px; fill: #666; }
-  svg.map .shelter { cursor: pointer; }
-  svg.map .shelter:hover rect.body { stroke: var(--ink); stroke-width: 2; }
-  .key { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .daynote { font-size: 14px; margin: 6px 0 0; line-height: 1.4; }
+  .key { position: absolute; left: 16px; bottom: 12px; right: 16px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); z-index: 2; pointer-events: none; }
+  .key span { background: rgba(255,255,255,.9); padding: 2px 6px; border-radius: 2px; }
   .key i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .pin { font-size: 12px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.92); padding: 2px 6px; border-radius: 3px; white-space: nowrap; transform: translateY(-14px); }
+  .pin.land { font-weight: 400; color: var(--muted); }
+  .pin.warn { color: #b3261e; }
 
   /* ---------- close-up view ---------- */
   #closeView { position: fixed; inset: 0; background: #fff; display: none; }
@@ -72,28 +68,24 @@
 </head>
 <body>
 
-<section id="mapView">
-  <h1>Moving Shelters</h1>
-  <p class="lead">Studio B Project 4, RPI in 2051. Small warm shelters that robots move around campus every morning, to wherever people need a place to rest that day.</p>
-  <div class="how">
-    <div><b>1. Robots move them at 6 AM</b>The same robots that plow snow carry each shelter to where it's needed today.</div>
-    <div><b>2. Stop and rest</b>A warm seat, a roof, room for a wheelchair, and a sign with today's map.</div>
-    <div><b>3. Ask for one</b>Scan the QR on the sign to ask for a shelter somewhere else. No app, no login.</div>
+<section id="campusView">
+  <div class="cTop">
+    <h1>Moving Shelters</h1>
+    <p class="lead">RPI in 2051. Every morning, robots move small warm shelters around campus to wherever people need a place to rest that day. Pick a day to watch.</p>
+    <div class="controls">
+      <button class="plain" data-day="snow">Snow day</button>
+      <button class="plain" data-day="repair">Building repair day</button>
+      <button class="plain" data-day="event">Event day</button>
+    </div>
+    <div class="clock" id="clock"><b>5:30 AM</b> · all shelters in the robot garage</div>
+    <p class="daynote" id="dayNote">Drag to look around. Click a shelter to look inside.</p>
   </div>
-  <div class="controls">
-    <span style="font-size:14px;font-weight:600">Pick a day:</span>
-    <button class="plain" data-day="snow">Snow day</button>
-    <button class="plain" data-day="repair">Building repair day</button>
-    <button class="plain" data-day="event">Event day</button>
-    <span class="clock" id="clock"><b>5:30 AM</b> · all shelters in the robot garage</span>
-  </div>
-  <p class="daynote" id="dayNote">Pick a day to watch the robots move the shelters.</p>
-  <svg class="map" id="map" viewBox="0 0 800 480" role="img" aria-label="Simple campus map. Robots carry shelters from the garage to today's spots."></svg>
   <div class="key">
-    <span><i style="background:var(--orange)"></i>shelter (click one to look inside)</span>
+    <span><i style="background:var(--orange)"></i>shelter (click to look inside)</span>
     <span><i style="background:var(--blue)"></i>extra shelter, brought because people asked</span>
-    <span><i style="background:#2a2a2a"></i>robot</span>
-    <span>Simple diagram, not to scale. Robots only use flat paths, never the stairs.</span>
+    <span><i style="background:#2a2a2a"></i>robot (flat paths only, never stairs)</span>
+    <span><i style="background:#b3261e"></i>stairs</span>
+    <span>Buildings, paths, stairs: © OpenStreetMap contributors. Hill: Copernicus DEM via Open-Meteo. Garage, shelters and repair site are imagined.</span>
   </div>
 </section>
 
@@ -102,7 +94,7 @@
     <h2 id="cTag">One shelter, up close</h2>
     <div class="hint">Drag to look around. Click the seat, the sign, or the QR code on the sign.</div>
   </div>
-  <button class="plain" id="backBtn">← Back to the map</button>
+  <button class="plain" id="backBtn">← Back to campus</button>
   <div class="bar">
     <button class="go" id="moveBtn">Watch the robot move it</button>
     <button class="plain" id="labelsBtn">Hide labels</button>
@@ -127,155 +119,262 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 40px Inter`))).catch(() => {});
 const $ = id => document.getElementById(id);
 const ORANGE = '#e86b1f', BLUE = '#2f6fd6';
 
+const cmat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
 /* =====================================================================
-   MAP: a made-up diagram of campus (not real geography).
-   Robots drive only on flat paths: the campus walkway (y=150) and the side path (x=600).
+   CAMPUS: real RPI layout from OpenStreetMap (buildings, paths, stairs, '86 Field)
+   and the real hill from elevation data. Units are meters: x = east, z = south.
+   The robot garage, the shelters and the repair site are imagined.
    ===================================================================== */
-const P = (x, y) => ({ x, y });
-const HUB = P(715, 150);                       // where the garage meets the campus walkway
+const C = await (await fetch('campus.json')).json();
+const EL = C.elev, [LAT0, LON0] = C.origin;
+const KX = Math.cos(LAT0 * Math.PI / 180) * 111320, KZ = 110540, Z0 = Math.min(...EL.z);
+const toXZ = (lat, lon) => [(lon - LON0) * KX, -(lat - LAT0) * KZ];
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+function ground(x, z) {                          // bilinear height from the elevation grid
+  const fi = clamp((LON0 + x / KX - EL.W) / (EL.E - EL.W) * (EL.NX - 1), 0, EL.NX - 1.001);
+  const fj = clamp((LAT0 - z / KZ - EL.S) / (EL.N - EL.S) * (EL.NY - 1), 0, EL.NY - 1.001);
+  const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j, h = (a, b) => EL.z[b * EL.NX + a];
+  return h(i, j) * (1 - u) * (1 - v) + h(i + 1, j) * u * (1 - v) + h(i, j + 1) * (1 - u) * v + h(i + 1, j + 1) * u * v - Z0;
+}
+
+const cView = $('campusView');
+const cR = new THREE.WebGLRenderer({ antialias: true });
+cR.setPixelRatio(Math.min(devicePixelRatio, 2)); cR.shadowMap.enabled = true;
+cView.prepend(cR.domElement);
+const cScene = new THREE.Scene(); cScene.background = new THREE.Color('#f4f3f0');
+const cCam = new THREE.PerspectiveCamera(38, 1, 1, 8000);
+cCam.position.set(-60, 720, 980);
+const cCtl = new OrbitControls(cCam, cR.domElement);
+cCtl.target.set(-20, 20, -10); cCtl.enableDamping = true; cCtl.maxPolarAngle = Math.PI * 0.46; cCtl.minDistance = 60; cCtl.maxDistance = 1800;
+cScene.add(new THREE.HemisphereLight('#ffffff', '#cfcac2', 2.2));
+const cSun = new THREE.DirectionalLight('#ffffff', 1.1); cSun.position.set(-400, 700, 300); cSun.castShadow = true;
+cSun.shadow.mapSize.set(4096, 4096); Object.assign(cSun.shadow.camera, { left: -700, right: 700, top: 500, bottom: -500, far: 2500 });
+cScene.add(cSun);
+const cLabels = new CSS2DRenderer(); cLabels.domElement.className = 'labels'; cView.appendChild(cLabels.domElement);
+function pin(text, x, y, z, cls = '') { const d = document.createElement('div'); d.className = 'pin ' + cls; d.textContent = text; const o = new CSS2DObject(d); o.position.set(x, y, z); cScene.add(o); return o; }
+
+// terrain
+{
+  const Wm = (EL.E - EL.W) * KX, Dm = (EL.N - EL.S) * KZ;
+  const g = new THREE.PlaneGeometry(Wm, Dm, 160, 96); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let k = 0; k < p.count; k++) p.setY(k, ground(p.getX(k), p.getZ(k)) - 0.3);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e9e6df', roughness: 1 })); m.receiveShadow = true; cScene.add(m);
+}
+// fields and parks, draped on the hill
+let field86 = null;
+for (const pc of C.pitches) {
+  const s = new THREE.Shape(pc.p.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, ground(p.getX(k), p.getZ(k)) + 0.6);
+  const is86 = pc.name === "'86 Field";
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: is86 ? '#a9d18e' : '#cfe2c2', roughness: 1 })); m.receiveShadow = true; cScene.add(m);
+  if (is86) field86 = pc;
+}
+// paths as flat ribbons that follow the ground
+function ribbons(list, width, color, lift) {
+  const pos = [];
+  for (const pts of list) for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az); if (!L) continue;
+    const n = Math.ceil(L / 8), nx = -(bz - az) / L * width / 2, nz = (bx - ax) / L * width / 2;
+    for (let s = 0; s < n; s++) {
+      const x0 = ax + (bx - ax) * s / n, z0 = az + (bz - az) * s / n, x1 = ax + (bx - ax) * (s + 1) / n, z1 = az + (bz - az) * (s + 1) / n;
+      const y0 = ground(x0, z0) + lift, y1 = ground(x1, z1) + lift;
+      pos.push(x0 + nx, y0, z0 + nz, x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x0 - nx, y0, z0 - nz, x1 - nx, y1, z1 - nz, x1 + nx, y1, z1 + nz);
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide })); m.receiveShadow = true; cScene.add(m); return m;
+}
+ribbons(C.lines.filter(l => l.k === 'road').map(l => l.p), 7, '#d3cfc7', 0.8);
+ribbons(C.lines.filter(l => l.k === 'foot').map(l => l.p), 2.6, '#c9c3b8', 1.0);
+ribbons(C.lines.filter(l => l.k === 'steps').map(l => l.p), 3.2, '#b3261e', 1.2);
+// buildings: footprints pulled up to their height, sitting on the lowest ground under them
+{
+  const geos = [];
+  for (const b of C.buildings) {
+    const s = new THREE.Shape(b.p.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const g = new THREE.ExtrudeGeometry(s, { depth: b.h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+    g.translate(0, Math.min(...b.p.map(([x, z]) => ground(x, z))) - 1, 0);
+    geos.push(g.index ? g.toNonIndexed() : g);
+  }
+  const merged = mergeGeometries(geos);
+  const m = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 })); m.castShadow = m.receiveShadow = true; cScene.add(m);
+  cScene.add(new THREE.LineSegments(new THREE.EdgesGeometry(merged, 30), new THREE.LineBasicMaterial({ color: '#a8a39b' })));
+}
+
+/* --- routing for robots: the path network without stairs --- */
+const GN = C.graph.nodes, adj = GN.map(() => []);
+C.graph.edges.forEach(([a, b]) => { const d = Math.hypot(GN[a][0] - GN[b][0], GN[a][1] - GN[b][1]); adj[a].push([b, d]); adj[b].push([a, d]); });
+const nearestNode = (x, z) => { let bi = 0, bd = Infinity; GN.forEach(([a, b], i) => { const d = (a - x) ** 2 + (b - z) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+const nodeAt = (lat, lon) => nearestNode(...toXZ(lat, lon));
+const ekey = (a, b) => a < b ? a + '-' + b : b + '-' + a;
+let blocked = new Set();
+function route(a, b) {                           // Dijkstra with a small binary heap; returns [[x,z],...]
+  const dist = new Float64Array(GN.length).fill(Infinity), prev = new Int32Array(GN.length).fill(-1), heap = [[0, a]];
+  dist[a] = 0;
+  const push = it => { heap.push(it); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    while (heap.length) {
+    const [d, u] = pop(); if (u === b) break; if (d > dist[u]) continue;
+    for (const [v, w] of adj[u]) { if (blocked.has(ekey(u, v))) continue; const nd = d + w; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push([nd, v]); } }
+  }
+  const out = []; for (let u = b; u !== -1; u = prev[u]) out.push(GN[u]);
+  return out.reverse();
+}
+const plen = pts => pts.reduce((s, p, i) => i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0);
+
+/* --- spots: real places from the map data --- */
 const SPOTS = {
-  approachTop:    { ...P(400, 172), name: 'Top of the Approach' },
-  shuttle:        { ...P(500, 172), name: 'Shuttle stop' },
-  green1:         { ...P(115, 122), name: 'Green space' },
-  green2:         { ...P(215, 122), name: 'East end of the green' },
-  sidePath:       { ...P(600, 285), name: 'Halfway up the side path' },
-  approachBottom: { ...P(330, 408), name: 'Bottom of the Approach' },
-  detour:         { ...P(690, 272), name: 'On the detour' },
+  approachTop:    { n: nodeAt(42.73054, -73.68425), name: 'Top of the Approach' },
+  approachBottom: { n: nodeAt(42.73066, -73.68539), name: 'Bottom of the Approach' },
+  busStop:        { n: nodeAt(42.73098, -73.67903), name: 'Bus stop' },
+  bigStairs:      { n: nodeAt(42.73051, -73.67866), name: 'Top of the 35-step stairs' },
+  union:          { n: nodeAt(42.73023, -73.67670), name: 'Outside the Student Union' },
+  library:        { n: nodeAt(42.72972, -73.68279), name: 'Outside the library' },
 };
+// '86 Field: three spots on paths around the field, spread out
+{
+  const P = field86.p, cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length;
+  const segD = (x, z) => Math.min(...P.slice(1).map((q, i) => { const [ax, az] = P[i], [bx, bz] = q, L2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1; const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2, 0, 1); return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)); }));
+  const cand = GN.map((p, i) => i).filter(i => segD(...GN[i]) < 14);
+  const picks = [cand.reduce((a, b) => GN[a][0] < GN[b][0] ? a : b)];
+  while (picks.length < 3) picks.push(cand.reduce((a, b) => Math.min(...picks.map(p => Math.hypot(GN[a][0] - GN[p][0], GN[a][1] - GN[p][1]))) > Math.min(...picks.map(p => Math.hypot(GN[b][0] - GN[p][0], GN[b][1] - GN[p][1]))) ? a : b));
+  picks.forEach((n, k) => {
+    const dx = GN[n][0] - cx, dz = GN[n][1] - cz, side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north');
+    SPOTS['field' + k] = { n, name: `'86 Field, ${side} side` };
+  });
+  pin("'86 Field", cx, ground(cx, cz) + 6, cz, 'land');
+}
+// building repair (imagined): close the path segment closest to a spot between the library and '86 Field
+let repair = null;
+{
+  const [px, pz] = [-60, 65];
+  const edges = C.graph.edges.map(([a, b]) => [a, b, Math.hypot((GN[a][0] + GN[b][0]) / 2 - px, (GN[a][1] + GN[b][1]) / 2 - pz)]).sort((p, q) => p[2] - q[2]);
+  for (const [a, b] of edges.slice(0, 40)) {
+    if (Math.hypot(GN[a][0] - GN[b][0], GN[a][1] - GN[b][1]) < 8) continue;
+    blocked = new Set([ekey(a, b)]);
+    const det = route(a, b); blocked = new Set();
+    const L = plen(det);
+    if (det.length > 3 && L > 60 && L < 450) { repair = { a, b, det }; break; }
+  }
+  if (repair) {
+    const mid = repair.det[Math.floor(repair.det.length / 2)];
+    SPOTS.detour = { n: nearestNode(...mid), name: 'On the detour' };
+  }
+}
 const DAYS = {
-  snow:   { note: 'Snow and ice make the hill hardest. Shelters go to the top and bottom of the stairs, the shuttle stop where people wait in the cold, and the green.',
-            spots: ['approachTop', 'approachBottom', 'shuttle', 'green1'] },
-  repair: { note: 'The walkways are fixed by 2051, but a building is being repaired and the side path next to it is closed. A shelter goes on the longer detour.',
-            spots: ['detour', 'approachTop', 'approachBottom', 'shuttle'] },
-  event:  { note: 'Big event on the green. Shelters go there so people can sit and stay a while.',
-            spots: ['green1', 'green2', 'approachTop', 'shuttle'] },
+  snow:   { note: 'Snow day: the hill is hardest. Shelters go to the top and bottom of the Approach, the top of the long stairs, and the bus stop where people wait in the cold.',
+            spots: ['approachTop', 'approachBottom', 'bigStairs', 'busStop'] },
+  repair: { note: 'Building repair day (imagined): a building is being fixed and the path next to it is closed (red). One shelter goes on the longer detour.',
+            spots: ['detour', 'approachTop', 'approachBottom', 'busStop'] },
+  event:  { note: "Event day at '86 Field: shelters go around the field so people can sit and stay a while.",
+            spots: ['field0', 'field1', 'field2', 'busStop'] },
 };
-const N = 5, SPARE = 4;                         // 4 daily shelters + 1 spare in the garage for requests
-const slot = i => P(672 + (i % 3) * 38, 62 + Math.floor(i / 3) * 34);
-let day = null, requested = null;               // requested: a spot that got 3 asks today
+pin('The Approach (stairs)', ...(() => { const [x, z] = toXZ(42.73064, -73.68480); return [x, ground(x, z) + 8, z]; })(), 'land');
+pin('Student Union', ...(() => { const [x, z] = toXZ(42.73023, -73.67670); return [x, ground(x, z) + 22, z]; })(), 'land');
+pin('Library', ...(() => { const [x, z] = toXZ(42.72972, -73.68279); return [x, ground(x, z) + 22, z]; })(), 'land');
+
+// repair site markers (only on repair day)
+let repairPin = null;
+const repairGroup = new THREE.Group(); cScene.add(repairGroup); repairGroup.visible = false;
+if (repair) {
+  const [ax, az] = GN[repair.a], [bx, bz] = GN[repair.b];
+  const g = ribbons([[GN[repair.a], GN[repair.b]]], 4, '#b3261e', 1.6); cScene.remove(g); repairGroup.add(g);
+  const d = ribbons([repair.det], 3.4, '#f0b27a', 1.4); cScene.remove(d); repairGroup.add(d);
+  const o = pin('Path closed for building repair (imagined)', (ax + bx) / 2, ground((ax + bx) / 2, (az + bz) / 2) + 8, (az + bz) / 2, 'warn');
+  cScene.remove(o); repairGroup.add(o); repairPin = o.element;
+}
+
+if (repairPin) repairPin.style.visibility = 'hidden';
+/* --- garage (imagined), shelters and robots, drawn about 8x life size so you can see them --- */
+const S = 8, N = 5, SPARE = 4;
+const GARAGE = nearestNode(330, 110);
+const gx = GN[GARAGE][0], gz = GN[GARAGE][1];
+const garageBox = new THREE.Mesh(new THREE.BoxGeometry(120, 14, 30), new THREE.MeshStandardMaterial({ color: '#8d8a85', roughness: 0.9 }));
+garageBox.position.set(gx, ground(gx, gz + 30) + 7, gz + 30); garageBox.castShadow = true; cScene.add(garageBox);
+pin('Robot garage (imagined)', gx, ground(gx, gz) + 26, gz + 30, 'land');
+const slot = i => [gx - 44 + i * 22, gz + 4];
+let day = null, requested = null;
 const reqs = {};
-const at = Array.from({ length: N }, () => 'garage');   // where each shelter is
-
-function route(spot, i) {                       // points from HUB to a spot (or to a garage slot)
-  if (spot === 'garage') return [HUB, P(715, 120), slot(i)];
-  const s = SPOTS[spot];
-  if (spot === 'sidePath') return [HUB, P(600, 150), P(600, 232), s];
-  if (spot === 'approachBottom' || spot === 'detour') {
-    const down = [HUB, P(600, 150), P(600, 232)];
-    if (spot === 'detour') return [...down, s];
-    return day === 'repair'
-      ? [...down, P(690, 272), P(600, 312), P(600, 408), s]
-      : [...down, P(600, 408), s];
+const at = Array.from({ length: N }, () => 'garage');
+const sMats = [cmat(ORANGE), cmat(ORANGE), cmat(ORANGE), cmat(ORANGE), cmat(BLUE)];
+const shelterObjs = [], robotObjs = [], shelterPins = [];
+for (let i = 0; i < N; i++) {
+  const s = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.5 * S, 2.2 * S, 1.5 * S), new THREE.MeshStandardMaterial({ color: '#dfe9ee', transparent: true, opacity: .7 }));
+  body.position.y = 1.1 * S; s.add(body);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.8 * S, 0.25 * S, 1.8 * S), sMats[i]); roof.position.y = 2.3 * S; s.add(roof);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3 * S, 0.5 * S, 0.55 * S), sMats[i]); seat.position.set(-0.6 * S, 0.25 * S, -0.45 * S); s.add(seat);
+  s.children.forEach(c => { c.castShadow = true; c.userData.i = i; });
+  cScene.add(s); shelterObjs.push(s);
+  const r = new THREE.Mesh(new THREE.BoxGeometry(1.0 * S, 0.35 * S, 0.6 * S), cmat('#2a2a2a')); r.castShadow = true; cScene.add(r); robotObjs.push(r);
+  const d = document.createElement('div'); d.className = 'pin'; const o = new CSS2DObject(d); o.position.y = 3.4 * S; s.add(o); shelterPins.push(d);
+}
+const pos = Array.from({ length: N }, (_, i) => slot(i)), rob = Array.from({ length: N }, (_, i) => slot(i)), lift = Array(N).fill(0);
+const heading = Array(N).fill(0);
+function placeAll() {
+  for (let i = 0; i < N; i++) {
+    const [x, z] = pos[i]; shelterObjs[i].position.set(x, ground(x, z) + lift[i], z); shelterObjs[i].rotation.y = heading[i];
+    const [rx, rz] = rob[i]; robotObjs[i].position.set(rx, ground(rx, rz) + 0.18 * S, rz); robotObjs[i].rotation.y = heading[i];
+    shelterPins[i].textContent = !jobs && at[i] !== 'garage' ? SPOTS[at[i]].name : '';
+    shelterPins[i].style.display = shelterPins[i].textContent ? '' : 'none';
   }
-  return [HUB, P(s.x, 150), s];
-}
-const same = (a, b) => a.x === b.x && a.y === b.y;
-function carryPath(a, b, i) {                   // spot a to spot b, turning where the two routes split
-  const ra = route(a, i), rb = route(b, i);
-  let k = 0; while (k < ra.length && k < rb.length && same(ra[k], rb[k])) k++;
-  return [...ra.slice(k - 1).reverse(), ...rb.slice(k)];
-}
-
-function drawStatic() {
-  const repair = day === 'repair';
-  const ticks = [];
-  for (let k = 0; k <= 16; k++) {                // stair treads along the Approach
-    const t = k / 16, x = 330 + 70 * t, y = 390 - 200 * t;
-    ticks.push(`<line x1="${x - 9}" y1="${y - 3}" x2="${x + 9}" y2="${y + 3}" stroke="#bbb" stroke-width="2"/>`);
-  }
-  return `
-    <rect x="20" y="20" width="760" height="175" rx="8" fill="#efede9"/>
-    <text x="36" y="44" class="big">Campus · top of the hill</text>
-    <rect x="20" y="385" width="760" height="75" rx="8" fill="#efede9"/>
-    <text x="36" y="447" class="big">Downtown Troy · bottom of the hill</text>
-    <text x="440" y="300" fill="#6b6b6b">the hill</text>
-    <rect x="60" y="70" width="230" height="80" rx="10" fill="#dcebd5"/>
-    <text x="72" y="90">Green space</text>
-    <line x1="60" y1="150" x2="715" y2="150" stroke="#d9d6d1" stroke-width="9" stroke-linecap="round"/>
-    <text x="250" y="168" class="spot">campus walkway</text>
-    <line x1="330" y1="390" x2="400" y2="190" stroke="#e4e1dc" stroke-width="16"/>${ticks.join('')}
-    <text x="300" y="320" transform="rotate(-70 300 320)">The Approach (stairs)</text>
-    <line x1="600" y1="150" x2="600" y2="408" stroke="#d9d6d1" stroke-width="9" stroke-linecap="round"/>
-    <line x1="330" y1="408" x2="600" y2="408" stroke="#d9d6d1" stroke-width="9" stroke-linecap="round"/>
-    <text x="612" y="370" class="spot">side path (flat)</text>
-    ${repair ? `
-      <rect x="520" y="245" width="62" height="56" fill="#d6d3ce" stroke="#999" stroke-dasharray="4 3"/>
-      <text x="508" y="320" class="spot">building repair</text>
-      <line x1="600" y1="240" x2="600" y2="304" stroke="#d8342b" stroke-width="5" stroke-dasharray="7 5"/>
-      <text x="560" y="236" fill="#d8342b">closed</text>
-      <path d="M600 232 L690 272 L600 312" fill="none" stroke="#d9d6d1" stroke-width="7" stroke-linejoin="round"/>
-      <text x="706" y="276" class="spot">detour</text>` : ''}
-    <line x1="500" y1="160" x2="500" y2="128" stroke="#888" stroke-width="2"/><rect x="494" y="122" width="12" height="8" fill="#888"/>
-    <text x="512" y="128" class="spot">shuttle stop</text>
-    <rect x="652" y="38" width="124" height="82" rx="6" fill="#fff" stroke="#bbb"/>
-    <text x="660" y="32" class="spot">robot garage</text>
-    <line x1="715" y1="120" x2="715" y2="150" stroke="#d9d6d1" stroke-width="9"/>
-    ${Object.values(SPOTS).map(s => `<circle cx="${s.x}" cy="${s.y}" r="3" fill="#c8c5c0"/>`).join('')}`;
-}
-
-// moving parts live in their own <g>, redrawn every frame
-const pos = Array.from({ length: N }, (_, i) => ({ ...slot(i) }));   // shelter positions
-const rob = Array.from({ length: N }, (_, i) => ({ ...slot(i) }));   // robot positions
-function drawMovers() {
-  return rob.map(r => `<rect x="${r.x - 9}" y="${r.y + 6}" width="18" height="8" rx="2" fill="#2a2a2a"/>`).join('') +
-    pos.map((p, i) => `<g class="shelter" data-i="${i}" transform="translate(${p.x} ${p.y})">
-      <rect class="body" x="-13" y="-10" width="26" height="16" rx="2" fill="${i === SPARE ? BLUE : ORANGE}"/>
-      <rect x="-16" y="-14" width="32" height="5" rx="1" fill="${i === SPARE ? '#1f4f9e' : '#b84a0c'}"/></g>`).join('');
-}
-function labelSpots() {                         // names of spots that have a shelter now
-  return at.map(s => s === 'garage' ? '' :
-    `<text x="${SPOTS[s].x}" y="${SPOTS[s].y + 26}" text-anchor="middle" class="spot" style="fill:#444">${SPOTS[s].name.replace(' (2nd)', '')}</text>`).join('');
-}
-function drawMap(withLabels = true) {
-  $('map').innerHTML = drawStatic() + (withLabels ? labelSpots() : '') + '<g id="movers"></g>';
-  $('movers').innerHTML = drawMovers();
 }
 
 /* --- animation: each robot drives out, carries its shelter, drives home --- */
-const SPEED = 230;                              // px per second
+const SPEED = 220;                              // meters per second (sped up)
 let jobs = null, t0 = 0, total = 0;
-function poly(pts) {                            // polyline you can sample by distance
+function poly(pts) {
   const seg = []; let L = 0;
-  for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); seg.push([pts[k - 1], pts[k], L, d]); L += d; }
-  return { L, at(s) { for (const [a, b, l0, d] of seg) if (s <= l0 + d) { const k = d ? (s - l0) / d : 1; return P(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k); } return pts[pts.length - 1]; } };
+  for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push([pts[k - 1], pts[k], L, d]); L += d; }
+  return { L, at(s) { for (const [a, b, l0, d] of seg) if (s <= l0 + d) { const k = d ? (s - l0) / d : 1; return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], Math.atan2(b[0] - a[0], b[1] - a[1])]; } const e = pts[pts.length - 1]; return [e, null]; } };
 }
-function plan(targets) {                        // targets[i] = spot for shelter i
+const nodeOf = (spot, i) => spot === 'garage' ? GARAGE : SPOTS[spot].n;
+const pathFor = (from, to, i) => {
+  const r = route(nodeOf(from, i), nodeOf(to, i));
+  if (from === 'garage') r.unshift(slot(i)); if (to === 'garage') r.push(slot(i));
+  return r;
+};
+function plan(targets) {
   jobs = [];
+  blocked = day === 'repair' && repair ? new Set([ekey(repair.a, repair.b)]) : new Set();
   for (let i = 0; i < N; i++) {
     const from = at[i], to = targets[i];
     if (from === to) continue;
-    const out = from === 'garage' ? null : poly([slot(i), ...route(from, i)]);
-    const carry = poly(carryPath(from, to, i));
-    const home = to === 'garage' ? null : poly([...route(to, i)].reverse().concat([slot(i)]));
+    const out = from === 'garage' ? null : poly(pathFor('garage', from, i));
+    const carry = poly(pathFor(from, to, i));
+    const home = to === 'garage' ? null : poly(pathFor(to, 'garage', i));
     jobs.push({ i, out, carry, home, len: (out ? out.L : 0) + carry.L + (home ? home.L : 0) });
     at[i] = to;
   }
   if (!jobs.length) { jobs = null; return; }
   total = Math.max(...jobs.map(j => j.len)) / SPEED * 1000;
   t0 = performance.now();
-  drawMap(false);
   document.querySelectorAll('[data-day]').forEach(b => b.disabled = true);
 }
-function stepMap(now) {
+function stepCampus(now) {
   if (!jobs) return;
   const ms = now - t0, s = ms / 1000 * SPEED;
+  const put = (arr, i, [p, h]) => { arr[i] = p; if (h !== null) heading[i] = h; };
   for (const j of jobs) {
-    let d = s;
-    if (j.out) { if (d < j.out.L) { Object.assign(rob[j.i], j.out.at(d)); continue; } d -= j.out.L; }
-    if (d < j.carry.L) { const p = j.carry.at(d); Object.assign(rob[j.i], p); Object.assign(pos[j.i], p); continue; }
-    Object.assign(pos[j.i], j.carry.at(j.carry.L)); d -= j.carry.L;
-    Object.assign(rob[j.i], j.home ? j.home.at(d) : j.carry.at(j.carry.L));
+    let d = s; lift[j.i] = 0;
+    if (j.out) { if (d < j.out.L) { put(rob, j.i, j.out.at(d)); continue; } d -= j.out.L; }
+    if (d < j.carry.L) { const r = j.carry.at(d); put(rob, j.i, r); pos[j.i] = r[0]; lift[j.i] = 0.4 * S; continue; }
+    pos[j.i] = j.carry.at(j.carry.L)[0]; d -= j.carry.L;
+    if (j.home) put(rob, j.i, j.home.at(d)); else rob[j.i] = pos[j.i];
   }
   const k = Math.min(ms / total, 1), min = Math.round(30 + 60 * k);
   $('clock').innerHTML = `<b>${min >= 60 ? 6 : 5}:${String(min % 60).padStart(2, '0')} AM</b> · robots moving shelters`;
-  $('movers').innerHTML = drawMovers();
   if (ms >= total) {
-    jobs = null; drawMap();
+    jobs = null; lift.fill(0);
     $('clock').innerHTML = `<b>6:30 AM</b> · shelters ready, robots back to plowing`;
     document.querySelectorAll('[data-day]').forEach(b => b.disabled = false);
   }
@@ -283,20 +382,29 @@ function stepMap(now) {
 function goTo(d) {
   day = d; requested = null;
   for (const k in reqs) delete reqs[k];
+  repairGroup.visible = d === 'repair'; if (repairPin) repairPin.style.visibility = d === 'repair' ? '' : 'hidden';
   document.querySelectorAll('[data-day]').forEach(b => b.classList.toggle('on', b.dataset.day === d));
-  $('dayNote').textContent = DAYS[d].note;
-  // shelters already on one of today's spots stay put; the others take the rest; the spare goes home
+  $('dayNote').textContent = DAYS[d].note + ' Click a shelter to look inside.';
+  // shelters already on one of today's spots stay; the others take the rest; the spare goes home
   const want = [...DAYS[d].spots], targets = Array(N).fill('garage');
   for (let i = 0; i < SPARE; i++) { const k = want.indexOf(at[i]); if (k >= 0) { targets[i] = at[i]; want.splice(k, 1); } }
   for (let i = 0; i < SPARE; i++) if (targets[i] === 'garage') targets[i] = want.shift() || 'garage';
   plan(targets);
 }
 document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => goTo(b.dataset.day));
-$('map').addEventListener('click', e => {
-  const g = e.target.closest('.shelter');
-  if (g && !jobs) openClose(+g.dataset.i);
-});
-drawMap();
+{
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+  const hitShelter = e => {
+    const r = cR.domElement.getBoundingClientRect();
+    ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, cCam);
+    const h = ray.intersectObjects(shelterObjs, true)[0]; return h ? h.object.userData.i : undefined;
+  };
+  cR.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+  cR.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || jobs) return; const i = hitShelter(e); if (i !== undefined) openClose(i); });
+  cR.domElement.addEventListener('pointermove', e => { cR.domElement.style.cursor = hitShelter(e) !== undefined ? 'pointer' : 'grab'; });
+}
+function resizeCampus() { const w = cView.clientWidth, h = cView.clientHeight; cR.setSize(w, h, false); cLabels.setSize(w, h); cCam.aspect = w / h; cCam.updateProjectionMatrix(); }
+addEventListener('resize', resizeCampus); resizeCampus();
 
 /* =====================================================================
    CLOSE-UP (1 unit = 1 meter)
@@ -386,18 +494,17 @@ function paintSign() {
   const g = signCanvas.getContext('2d'), w = 600, h = 760;
   g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#b84a0c'; g.font = '700 30px Inter, sans-serif'; g.fillText("TODAY'S SHELTERS", 30, 54);
-  const sx = (w - 60) / 800, sy = 250 / 480, X = x => 30 + x * sx, Y = y => 72 + y * sy;   // mini copy of the map
+  const B = 614, D2 = 365, sc = Math.min((w - 60) / (2 * B), 250 / (2 * D2)), X = x => w / 2 + x * sc, Y = z => 72 + 125 + z * sc;   // top view of campus
   g.fillStyle = '#f1efeb'; g.fillRect(30, 72, w - 60, 250);
-  g.strokeStyle = '#d9d6d1'; g.lineWidth = 5; g.beginPath();
-  g.moveTo(X(60), Y(150)); g.lineTo(X(715), Y(150)); g.moveTo(X(600), Y(150)); g.lineTo(X(600), Y(408)); g.lineTo(X(330), Y(408)); g.stroke();
-  g.strokeStyle = '#ccc'; g.lineWidth = 10; g.beginPath(); g.moveTo(X(330), Y(390)); g.lineTo(X(400), Y(190)); g.stroke();
+  g.fillStyle = '#d6d2cb'; for (const b of C.buildings) { g.beginPath(); b.p.forEach(([x, z], k) => k ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))); g.fill(); }
+  g.strokeStyle = '#b3261e'; g.lineWidth = 4; for (const l of C.lines) if (l.n === 'approach') { g.beginPath(); l.p.forEach(([x, z], k) => k ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))); g.stroke(); }
   at.forEach((s, i) => {
     if (s === 'garage') return;
-    const x = X(SPOTS[s].x), y = Y(SPOTS[s].y);
-    g.fillStyle = i === SPARE ? BLUE : ORANGE; g.fillRect(x - 13, y - 9, 26, 18);
+    const [sx2, sz2] = GN[SPOTS[s].n], x = X(sx2), y = Y(sz2);
+    g.fillStyle = i === SPARE ? BLUE : ORANGE; g.fillRect(x - 9, y - 7, 18, 14);
     if (i === here) { g.strokeStyle = '#222'; g.lineWidth = 4; g.strokeRect(x - 19, y - 15, 38, 30); g.fillStyle = '#222'; g.font = '700 22px Inter, sans-serif'; g.fillText('you are here', x + 24, y + 8); }
   });
-  if (!at.some(s => s !== 'garage')) { g.fillStyle = '#888'; g.font = '400 24px Inter, sans-serif'; g.fillText('No shelters out yet (pick a day on the map)', 46, 205); }
+  if (!at.some(s => s !== 'garage')) { g.fillStyle = '#888'; g.font = '400 24px Inter, sans-serif'; g.fillText('No shelters out yet (pick a day on campus)', 46, 205); }
   [['Events', 'Club fair on the green, 12–3 PM'], ['Student groups', 'Drop-in board games, 5 PM'], ['Troy', 'Downtown art walk tonight']].forEach(([a, b], k) => {
     g.fillStyle = '#b84a0c'; g.font = '700 22px Inter, sans-serif'; g.fillText(a.toUpperCase(), 30, 372 + k * 62);
     g.fillStyle = '#222'; g.font = '400 26px Inter, sans-serif'; g.fillText(b, 30, 402 + k * 62);
@@ -612,7 +719,7 @@ function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add
 
 /* --- QR requests: 3 asks for one spot = the spare shelter comes today --- */
 function spotButtons() {                        // repair day: detour open, side path closed
-  $('spotBtns').innerHTML = Object.entries(SPOTS).filter(([k]) => day === 'repair' ? k !== 'sidePath' : k !== 'detour').map(([k, s]) => {
+  $('spotBtns').innerHTML = Object.entries(SPOTS).filter(([k]) => k !== 'detour' || day === 'repair').map(([k, s]) => {
     const has = at.includes(k), n = reqs[k] || 0;
     return `<button class="r" data-k="${k}">${s.name}<small>${has ? 'already has a shelter today' : k === requested ? 'extra shelter coming today' : n ? `${n} of 3 asked` : 'tap to ask'}</small></button>`;
   }).join('');
@@ -625,7 +732,7 @@ $('spotBtns').onclick = e => {
   reqs[k] = (reqs[k] || 0) + 1;
   if (reqs[k] >= 3 && !requested && day) {
     requested = k; $('phone').classList.remove('show');
-    toast(`<b>3 people</b> asked for ${SPOTS[k].name}. A robot is bringing the extra shelter today. Go back to the map to watch.`);
+    toast(`<b>3 people</b> asked for ${SPOTS[k].name}. A robot is bringing the extra shelter today. Go back to campus to watch.`);
   } else if (reqs[k] >= 3) toast(`3 people asked. The extra shelter is already out, so this one goes there <b>tomorrow morning</b>.`);
   else toast(`Asked: ${reqs[k]} of 3 for ${SPOTS[k].name}. If it doesn't reach 3, it goes there tomorrow morning.`);
   spotButtons();
@@ -655,8 +762,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 renderer.setAnimationLoop(now => {
-  stepMap(now);
-  if (!view.classList.contains('show')) return;
+  if (!view.classList.contains('show')) { stepCampus(now); placeAll(); cCtl.update(); cR.render(cScene, cCam); cLabels.render(cScene, cCam); return; }
   tick(now);
   heat.material.color.setHSL(0.07, 1, 0.72 + 0.04 * Math.sin(now / 600));
   const follow = (shelter.position.x + 0.4 - controls.target.x) * 0.06;   // camera keeps the shelter in view while it moves
